@@ -1,0 +1,171 @@
+@import "tailwindcss";
+@import "@fontsource/sora/500.css";
+@import "@fontsource/sora/600.css";
+@import "@fontsource/source-sans-3/400.css";
+@import "@fontsource/source-sans-3/500.css";
+@import "@fontsource/source-sans-3/600.css";
+
+@theme {
+  --color-navy-950: #03101e;
+  --color-navy-900: #06182c;
+  --color-navy-850: #0a2340;
+  --color-navy-800: #0c2c4e;
+  --color-navy-700: #143860;
+  --color-navy-600: #1c4e82;
+  --color-ink: #e7f3ff;
+  --color-muted: #8eafc9;
+  --color-faint: #6d90ad;
+  --color-line: #1e4d78;
+  --color-brand: #3ec6ff;
+  --color-brand-strong: #1494d6;
+  --color-paper: #f4f8fc;
+  --color-danger: #e23d4a;
+  --color-warn: #e8a317;
+  --color-ok: #2fbf78;
+  --color-rain-low: #2f7ed8;
+  --color-rain-mid: #3dbe7a;
+  --color-rain-high: #e8a317;
+  --color-rain-peak: #e23d4a;
+  --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-display: "Sora", "Source Sans 3", sans-serif;
+  --radius-nest: 0.5rem;
+  --radius-control: 0.75rem;
+  --radius-panel: 1.25rem;
+  --radius-shell: 1.75rem;
+  --shadow-panel: 0 18px 40px rgb(2 8 18 / 0.35);
+}
+
+@layer base {
+  html {
+    background: var(--color-navy-950);
+    color: var(--color-ink);
+  }
+  body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--color-navy-950);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    text-wrap: pretty;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .login-scrim {
+    background: rgb(3 16 30 / 0.78);
+  }
+  .precip-scale {
+    background: linear-gradient(
+      90deg,
+      #24124f 0%,
+      #2040c8 18%,
+      #1aa0d8 34%,
+      #3dbe7a 50%,
+      #d6d24a 66%,
+      #e8a317 80%,
+      #e23d4a 92%,
+      #ff5ad2 100%
+    );
+  }
+  .rise {
+    animation: rise 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rain {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+  }
+  .rain span {
+    position: absolute;
+    top: -18%;
+    width: 2px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(190 232 255 / 0.15),
+      rgb(190 232 255 / 0.95)
+    );
+    animation-name: rain-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+  .rain-button {
+    z-index: 0;
+  }
+  .rain-button span {
+    width: 1.5px;
+    background: linear-gradient(to bottom, transparent, rgb(62 198 255 / 0.95));
+    animation-name: rain-fall-local;
+  }
+}
+
+.ops-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 64rem) {
+  .login-scrim {
+    background: linear-gradient(90deg, rgb(3 16 30 / 0.92) 0%, rgb(3 16 30 / 0.72) 46%, rgb(3 16 30 / 0.28) 100%);
+  }
+}
+
+@media (min-width: 80rem) {
+  .ops-grid {
+    grid-template-columns: 17rem minmax(0, 1fr) 18rem;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rain-fall {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(120vh);
+  }
+}
+
+@keyframes rain-fall-local {
+  from {
+    transform: translateY(-1.5rem);
+  }
+  to {
+    transform: translateY(9rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+  .rain span {
+    animation: none;
+    opacity: 0;
+  }
+}
