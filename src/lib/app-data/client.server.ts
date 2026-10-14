@@ -83,10 +83,10 @@ export function getConnectorAccessToken(): string | null {
 
 export { isWorkspacePreview } from "../env.server.ts";
 
-// Digest of the last preview token the gate answered 401 for. The readiness
-// probe reports "not ready" while that exact token is still the one on the
-// request, so the client waits for the preview panel to push a fresh token
-// instead of re-calling the gate with a token already known to be rejected.
+// Digest do último token de preview para o qual o gate respondeu 401. A sonda de
+// prontidão reporta "não pronto" enquanto esse token exato ainda é o da
+// requisição, então o cliente espera o painel de preview empurrar um token novo
+// em vez de chamar o gate de novo com um token já sabido como rejeitado.
 let rejectedTokenDigest: string | null = null;
 
 function tokenDigest(token: string): string {
@@ -102,9 +102,9 @@ function noteTokenAccepted(token: string): void {
 }
 
 /**
- * True when the inbound request carries a connector token the gate has not
- * rejected. This is what the preview readiness probe reports; it never calls
- * the gate.
+ * Verdadeiro quando a requisição de entrada traz um token de conector que o gate não
+ * rejeitou. É isto que a sonda de prontidão do preview reporta; ela nunca chama
+ * o gate.
  */
 export function isConnectorTokenReady(): boolean {
   const token = inboundContext().token;
@@ -206,9 +206,9 @@ function pendingTokenResult(reason: string): CallToolResult {
   };
 }
 
-// Deployed apps only reach here when the request bypassed the gate (the gate
-// injects the token on every proxied request), so a sign-in redirect cannot
-// fix it: no loginRequired / loginUrl.
+// Apps implantados só chegam aqui quando a requisição passou ao largo do gate (o gate
+// injeta o token em toda requisição com proxy), então um redirecionamento de login não
+// conserta: sem loginRequired / loginUrl.
 function missingAuthResult(): CallToolResult {
   if (isWorkspacePreview()) return pendingTokenResult(PENDING_TOKEN_MISSING);
   return {

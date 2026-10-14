@@ -1,40 +1,40 @@
 #!/usr/bin/env node
 /**
- * Fail loudly when the running dev server and the next build disagree about
+ * Falha alto quando o servidor de desenvolvimento em execução e o próximo build discordam sobre
  * `VITE_AUTH_ENABLED`.
  *
- * `npm run dev`, `npm run build` and `npm run preview` all get the flag from
- * `scripts/with-app-env.mjs`, so they agree by construction — but a dev server
- * started outside npm (`npx vite dev`) does not, and the result is sign-in
- * visible in the live preview and absent from the built output, or the reverse.
+ * `npm run dev`, `npm run build` e `npm run preview` recebem a flag de
+ * `scripts/with-app-env.mjs`, então concordam por construção — mas um servidor de
+ * desenvolvimento iniciado fora do npm (`npx vite dev`) não, e o resultado é o login
+ * visível no preview ao vivo e ausente da saída do build, ou o contrário.
  *
- * The two sides compared:
- *  - **dev**: what the running server resolved, read from the `/__app-env`
- *    endpoint the template's dev-only `appEnvPlugin` serves.
- *  - **build**: what the wrapper hands `vite build` / `vite preview`.
+ * Os dois lados comparados:
+ *  - **dev**: o que o servidor em execução resolveu, lido do endpoint `/__app-env`
+ *    que o `appEnvPlugin` só de desenvolvimento do template serve.
+ *  - **build**: o que o invólucro entrega a `vite build` / `vite preview`.
  *
- * The built bundle is not read: Vite inlines the flag and the minifier folds
- * `"false" !== "false"` away, so the built client JS carries no marker to
- * compare against unless the app is made to emit one.
+ * O bundle compilado não é lido: o Vite embute a flag e o minificador elimina
+ * `"false" !== "false"`, então o JS do cliente compilado não carrega marcador para
+ * comparar, a menos que o app seja feito para emitir um.
  *
- * `scripts/browser-smoke.mjs` runs the comparison on every smoke; run it
- * standalone against a live dev server with `npm run check:auth` (exit 0 agree,
- * 1 diverged, 2 could not observe). Callers comparing the flag should use
- * `compareAuthInvariant()` rather than re-deriving it.
+ * `scripts/browser-smoke.mjs` roda a comparação em toda execução; rode-o
+ * sozinho contra um servidor de desenvolvimento ao vivo com `npm run check:auth` (saída 0 concorda,
+ * 1 divergiu, 2 não pôde observar). Quem compara a flag deve usar
+ * `compareAuthInvariant()` em vez de rederivá-la.
  */
 import { APP_ENV_ROUTE } from "./app-env-plugin.mjs";
 import { isMainModule, mergeAppEnv, projectRoot, readAppEnv } from "./with-app-env.mjs";
 
 const DEFAULT_DEV_URL = "http://127.0.0.1:8080";
 
-/** The predicate `src/lib/auth/{client,server}.ts` apply to the flag. */
+/** O predicado que `src/lib/auth/{client,server}.ts` aplica à flag. */
 export function authEnabledFromEnvValue(value) {
   return value !== "false";
 }
 
 /**
- * Compare the two resolved values. `null` means "could not observe" — reported
- * as indeterminate rather than as agreement.
+ * Compara os dois valores resolvidos. `null` significa "não pôde observar" — reportado
+ * como indeterminado, e não como concordância.
  */
 export function compareAuthInvariant({ devAuthEnabled, buildAuthEnabled }) {
   const label = (value) => (value ? "on" : "off");
@@ -61,9 +61,9 @@ export function compareAuthInvariant({ devAuthEnabled, buildAuthEnabled }) {
 }
 
 /**
- * Ask the dev server which env it resolved. Anything but a JSON object from
- * `/__app-env` (no server, a built-output preview, an older workspace without
- * the plugin) is "could not observe".
+ * Pergunta ao servidor de desenvolvimento qual env ele resolveu. Qualquer coisa que não seja um objeto JSON de
+ * `/__app-env` (sem servidor, um preview da saída do build, uma área de trabalho mais antiga sem
+ * o plugin) é "não pôde observar".
  */
 export async function probeDevAuthEnabled(devUrl, fetchImpl = fetch) {
   let env;
@@ -78,12 +78,12 @@ export async function probeDevAuthEnabled(devUrl, fetchImpl = fetch) {
   return authEnabledFromEnvValue(env.VITE_AUTH_ENABLED);
 }
 
-/** The smoke-verdict warnings for a comparison: a real divergence only. */
+/** Os avisos do veredito do teste de fumaça para uma comparação: somente uma divergência real. */
 export function authInvariantWarnings(result) {
   return result.status === "diverged" ? [result.message] : [];
 }
 
-/** What `vite build` / `vite preview` will resolve, via the same wrapper. */
+/** O que `vite build` / `vite preview` vão resolver, pelo mesmo invólucro. */
 export function buildAuthEnabled(root = projectRoot(), processEnv = process.env) {
   const env = mergeAppEnv(readAppEnv(root), processEnv);
   return authEnabledFromEnvValue(env.VITE_AUTH_ENABLED);

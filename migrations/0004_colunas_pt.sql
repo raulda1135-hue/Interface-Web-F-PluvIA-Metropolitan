@@ -1,5 +1,5 @@
--- Portuguese column names for the app tables only.
--- Auth tables (user, session, account, verification) stay as Better Auth requires.
+-- Nomes de colunas em português apenas para as tabelas do app.
+-- As tabelas de autenticação (user, session, account, verification) permanecem como o Better Auth exige.
 
 alter table profiles rename column user_id to id_usuario;
 alter table profiles rename column image_url to url_imagem;

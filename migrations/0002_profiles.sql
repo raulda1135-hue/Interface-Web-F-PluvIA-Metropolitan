@@ -1,5 +1,5 @@
--- Profiles and emergency protocol log for F-PluvIA Metropolitan.
--- Role is assigned on the server from the verified account email.
+-- Perfis e registro do protocolo de emergência do F-PluvIA Metropolitan.
+-- O papel é atribuído no servidor a partir do e-mail verificado da conta.
 
 create table if not exists profiles (
   user_id text primary key,

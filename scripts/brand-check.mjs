@@ -1,46 +1,46 @@
 #!/usr/bin/env node
 /**
- * Brand-asset gate shared by browser-smoke.mjs (and unit-testable without a
- * browser): a canvas app is almost always a game / visually rich app, and
- * those must ship a custom share card — the default og.grok.me placeholder is
- * not acceptable for them (see .grok/skills/og/SKILL.md).
+ * Portão de ativos de marca compartilhado por browser-smoke.mjs (e testável sem um
+ * navegador): um app em canvas quase sempre é um jogo / app visualmente rico, e
+ * esses precisam entregar um cartão de compartilhamento personalizado — o placeholder padrão do og.grok.me
+ * não é aceitável para eles (veja .grok/skills/og/SKILL.md).
  *
- * Games must also set type=x:game in src/lib/og/site.json so the platform
- * injector emits og:type for X game-card unfurls, and public/x-banner.jpg for
- * the 50:11 X feed card. A card file is enough for bake to emit /og.jpg, but
- * brand-check still requires site.json `"card": "custom"` so the agent-facing
- * contract stays explicit.
+ * Jogos também precisam definir type=x:game em src/lib/og/site.json para que o injetor
+ * da plataforma emita og:type nas expansões de cartão de jogo do X, e public/x-banner.jpg para
+ * o cartão de feed do X em 50:11. Um arquivo de cartão basta para a gravação emitir /og.jpg, mas
+ * o brand-check ainda exige site.json `"card": "custom"` para que o contrato voltado ao agente
+ * permaneça explícito.
  *
- * Checked on the filesystem (not the served head) so preview and mid-scaffold
- * workspaces are judged the same way.
+ * Verificado no sistema de arquivos (não no head HTML servido) para que o preview e as áreas de trabalho
+ * no meio da montagem sejam julgados da mesma forma.
  *
- * Also runnable, so the background brand task can check its own work before it
- * reports (the parent answers without waiting for it):
+ * Também executável, para que a tarefa de marca em segundo plano confira o próprio trabalho antes de
+ * reportar (o pai responde sem esperar por ela):
  *
  *   node scripts/brand-check.mjs [--game] [--placeholder-ok] [--root <dir>]
  *
- * That run judges the files on disk even though the task is holding the
- * og-pending marker; the marker only silences what the parent's gates see. It
- * also requires the custom card: its caller is normally the pass that exists to
- * produce one, so the placeholder the parent tolerates for a plain utility is a
- * failed pass here. --placeholder-ok is for the other launch — a pass doing
- * favicon, PWA icons and title for a plain utility that keeps the og.grok.me
- * card — where no card is the expected verdict rather than a failure.
+ * Essa execução julga os arquivos em disco mesmo com a tarefa segurando o
+ * marcador og-pending; o marcador só silencia o que os portões do pai veem. Ela
+ * também exige o cartão personalizado: quem a chama normalmente é a passagem que existe para
+ * produzir um, então o placeholder que o pai tolera para um utilitário simples é uma
+ * passagem falha aqui. --placeholder-ok é para a outra execução — uma passagem de
+ * favicon, ícones de PWA e título para um utilitário simples que mantém o cartão do og.grok.me
+ * — em que nenhum cartão é o veredito esperado, e não uma falha.
  */
 import { existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { OG_SITE_REL_PATH, readOgSite, siteHasCustomCard } from "./grok-pwa-shared.mjs";
 
-// Over this, link scrapers (X card previews included) time out or skip the
-// image, so the card silently fails to unfurl. The og skill's JPEG contract
-// (ffmpeg -q:v 4, ~150-300 KB) exists precisely to stay under it.
+// Acima disto, raspadores de link (prévias de cartão do X inclusas) estouram o tempo ou pulam a
+// imagem, então o cartão falha em silêncio ao abrir. O contrato JPEG da skill de og
+// (ffmpeg -q:v 4, ~150-300 KB) existe justamente para ficar abaixo disso.
 export const MAX_CARD_BYTES = 600 * 1024;
 
-// Written by the brand task while it generates, removed when it finishes.
+// Escrito pela tarefa de marca enquanto gera, removido quando termina.
 export const OG_PENDING_REL_PATH = ".grok/og-pending";
-// A Stop mid-generation leaves the marker behind, so the demotion expires
-// instead of hiding a missing card forever on that workspace.
+// Um Stop no meio da geração deixa o marcador para trás, então o rebaixamento expira
+// em vez de esconder um cartão ausente para sempre nessa área de trabalho.
 export const OG_PENDING_MAX_AGE_MS = 10 * 60 * 1000;
 
 export function siteDeclaresOgTypeGame(site) {
@@ -57,11 +57,11 @@ export function ogPendingActive(workspaceRoot, now = Date.now()) {
 }
 
 /**
- * What the parent's gates see. The brand pass may still be generating when a
- * gate runs, and "missing" would send the agent to redo the task's work.
+ * O que os portões do pai veem. A passagem de marca ainda pode estar gerando quando um
+ * portão roda, e "missing" mandaria o agente refazer o trabalho da tarefa.
  *
- * In flight is silence, not a note: callers report this array as warnings, so
- * anything left in it — however it is worded — reaches the agent as one.
+ * Em andamento é silêncio, não uma nota: quem chama reporta este array como avisos, então
+ * qualquer coisa deixada nele — por mais que seja redigida — chega ao agente como um.
  */
 export function computeBrandWarnings({
   hasCanvas,
@@ -73,12 +73,12 @@ export function computeBrandWarnings({
 }
 
 /**
- * The files on disk, marker ignored — the brand pass's own view of its work.
- * Deliberately not exported: a gate that reached for this instead of
- * `computeBrandWarnings` would warn about a card that is still generating.
- * `cardRequired` is for a caller that is itself the brand pass: for it the
- * placeholder is a failure, not the plain-utility default the parent's gate
- * leaves alone.
+ * Os arquivos em disco, marcador ignorado — a visão da própria passagem de marca sobre o trabalho.
+ * De propósito não exportada: um portão que usasse isto em vez de
+ * `computeBrandWarnings` avisaria sobre um cartão que ainda está sendo gerado.
+ * `cardRequired` é para quem chama e é a própria passagem de marca: para ela o
+ * placeholder é uma falha, não o padrão de utilitário simples que o portão do pai
+ * deixa em paz.
  */
 function brandWarningsOnDisk({
   hasCanvas,
@@ -144,8 +144,8 @@ function brandWarningsOnDisk({
     );
   }
 
-  // Games with a custom link card must also ship the 50:11 X feed card.
-  // Skip while still on the og.grok.me placeholder — that pass has not started yet.
+  // Jogos com um cartão de link personalizado também precisam entregar o cartão de feed do X em 50:11.
+  // Pule enquanto ainda estiver no placeholder do og.grok.me — essa passagem ainda não começou.
   if (hasCanvas && cardPath !== undefined) {
     const bannerPath = join(workspaceRoot, "public/x-banner.jpg");
     if (!existsSync(bannerPath)) {
@@ -173,8 +173,8 @@ export function parseBrandCheckArgs(argv) {
   let placeholderOk = false;
   let root = null;
   for (let i = 0; i < argv.length; i += 1) {
-    // --game runs the checks browser-smoke.mjs derives from a real <canvas>;
-    // DOM board/word games need them too and have no canvas to detect.
+    // --game roda as checagens que browser-smoke.mjs deriva de um <canvas> real;
+    // jogos de tabuleiro/palavra no DOM também precisam delas e não têm canvas a detectar.
     if (argv[i] === "--game") {
       game = true;
     } else if (argv[i] === "--placeholder-ok") {
@@ -200,10 +200,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   }
   const workspaceRoot = args.root ?? join(dirname(fileURLToPath(import.meta.url)), "..");
-  // The caller here is the brand task checking its own work: it is holding the
-  // marker (report it, but judge the assets on disk) and it owes a custom card
-  // whether or not the app draws to a canvas — unless it was launched for a
-  // plain utility that keeps the placeholder, which only it knows.
+  // Quem chama aqui é a tarefa de marca conferindo o próprio trabalho: ela segura o
+  // marcador (reporte-o, mas julgue os ativos em disco) e deve um cartão personalizado
+  // desenhe ou não o app num canvas — a menos que tenha sido lançada para um
+  // utilitário simples que mantém o placeholder, o que só ela sabe.
   const messages = brandWarningsOnDisk({
     hasCanvas: args.game,
     workspaceRoot,

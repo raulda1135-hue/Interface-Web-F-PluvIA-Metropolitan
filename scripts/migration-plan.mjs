@@ -1,19 +1,19 @@
 // @ts-check
 /**
- * Migration bookkeeping shared by the two appliers — `scripts/migrate.mjs`
- * (deploy, `readdir`) and `src/lib/db.ts` (PGLite preview, `import.meta.glob`).
+ * Controle de migrações compartilhado pelos dois aplicadores — `scripts/migrate.mjs`
+ * (deploy, `readdir`) e `src/lib/db.ts` (preview do PGLite, `import.meta.glob`).
  *
- * Applied files are keyed by BASENAME, so the same file applies once no matter
- * which directory it is globbed from. That is what makes the auth schema safe to
- * copy from `migrations/auth/` into `migrations/` when an app turns sign-in on:
- * a database that already has `0001_auth.sql` will not re-run it.
+ * Arquivos aplicados são chaveados pelo NOME BASE, então o mesmo arquivo se aplica uma vez,
+ * não importa de qual diretório ele é globado. É isso que torna seguro copiar o esquema de
+ * autenticação de `migrations/auth/` para `migrations/` quando um app liga o login:
+ * um banco que já tem `0001_auth.sql` não vai executá-lo de novo.
  *
- * Neither applier descends into subdirectories, so `migrations/auth/*.sql` is
- * out of scope for both until it is copied up.
+ * Nenhum dos aplicadores desce em subdiretórios, então `migrations/auth/*.sql` fica
+ * fora do escopo de ambos até ser copiado para cima.
  */
 
 /**
- * The `_migrations` key for a migration path (or bare filename).
+ * A chave de `_migrations` para um caminho de migração (ou nome de arquivo puro).
  * @param {string} path
  * @returns {string}
  */
@@ -30,8 +30,8 @@ export function isMigrationFile(path) {
 }
 
 /**
- * Migrations in `paths` that are not yet in `applied`, in apply order.
- * Non-`.sql` entries (a `readdir` also yields `migrations/auth/`) are dropped.
+ * Migrações em `paths` que ainda não estão em `applied`, na ordem de aplicação.
+ * Entradas que não são `.sql` (um `readdir` também produz `migrations/auth/`) são descartadas.
  * @param {Iterable<string>} paths
  * @param {Iterable<string>} applied
  * @returns {Array<{ name: string, path: string }>}

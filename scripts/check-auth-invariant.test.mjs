@@ -15,9 +15,9 @@ import {
 import { projectRoot } from "./with-app-env.mjs";
 
 /**
- * The JSON body `/__app-env` would serve. Do not start a real Vite server —
- * `import { createServer } from "vite"` loads rolldown native bindings that
- * SIGSEGV the test worker under qemu-user (amd64 image builds).
+ * O corpo JSON que `/__app-env` serviria. Não inicie um servidor Vite de verdade —
+ * `import { createServer } from "vite"` carrega bindings nativos do rolldown que
+ * causam SIGSEGV no worker de teste sob qemu-user (builds de imagem amd64).
  */
 function appEnvFetch(env) {
   return async () => ({
@@ -96,8 +96,8 @@ test("the build side resolves the template's shipped app-env", () => {
 });
 
 test("the CLI reports rather than silently passing when run via a symlink", async () => {
-  // A check whose exit code is the whole signal must never no-op to 0 because
-  // process.argv[1] came in through a symlinked path.
+  // Uma checagem cujo código de saída é o sinal inteiro nunca pode virar operação nula com 0 porque
+  // process.argv[1] entrou por um caminho com symlink.
   const link = join(mkdtempSync(join(tmpdir(), "auth-invariant-link-")), "scripts");
   symlinkSync(join(projectRoot(), "scripts"), link);
   const error = await promisify(execFile)(process.execPath, [

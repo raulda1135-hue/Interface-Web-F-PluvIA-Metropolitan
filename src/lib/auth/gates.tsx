@@ -9,27 +9,28 @@ const subscribeToNothing = () => () => {};
 const noGateSessionOnServer = () => false;
 
 /**
- * Auth state components — plain wrappers around `useCurrentUserState()`.
+ * Componentes de estado de auth — envoltórios simples em torno de `useCurrentUserState()`.
  *
- * With auth on, visitors are signed out until they authenticate — in the sandbox
- * live preview too, which does real sign-in. The shared dev user appears only
- * when auth is disabled (`VITE_AUTH_ENABLED=false`, the shipped default).
- * While the session is still resolving, gates that care about signed-out state
- * render nothing so there's no signed-out flash on hard reload.
+ * Com auth ligada, os visitantes ficam deslogados até autenticar — no preview
+ * ao vivo do sandbox também, que faz login de verdade. O usuário de
+ * desenvolvimento compartilhado só aparece quando a auth está desligada
+ * (`VITE_AUTH_ENABLED=false`, o padrão enviado). Enquanto a sessão ainda está
+ * resolvendo, os gates que se importam com o estado deslogado não renderizam
+ * nada, para não haver um lampejo de deslogado no reload forçado.
  */
 
-/** Where `RedirectToSignIn` sends signed-out visitors. Create this route. */
+/** Para onde `RedirectToSignIn` manda visitantes deslogados. Crie esta rota. */
 export const SIGN_IN_PATH = "/login";
 
-/** Render children only when a user is present (real session, or the disabled-auth dev user). */
+/** Renderiza os filhos só quando há um usuário (sessão real, ou o usuário de desenvolvimento com auth desligada). */
 export function SignedIn({ children }: { children: ReactNode }) {
   const { user } = useCurrentUserState();
   return user ? <>{children}</> : null;
 }
 
 /**
- * Render children only once we KNOW the visitor is signed out (`isPending` has
- * cleared and there is no user). Hidden while the session is still loading.
+ * Renderiza os filhos só quando SABEMOS que o visitante está deslogado
+ * (`isPending` já limpou e não há usuário). Escondido enquanto a sessão ainda carrega.
  */
 export function SignedOut({ children }: { children: ReactNode }) {
   const { user, isPending } = useCurrentUserState();
@@ -38,12 +39,13 @@ export function SignedOut({ children }: { children: ReactNode }) {
 }
 
 /**
- * Client-side redirect to the sign-in route (TanStack `<Navigate>` — NOT a full
- * `window.location` reload). A hard navigation re-bootstraps the SPA and re-runs
- * session loading, which feels like a second "Loading…" on /login.
+ * Redirecionamento no cliente para a rota de login (`<Navigate>` do TanStack —
+ * NÃO um reload completo de `window.location`). Uma navegação de página inteira
+ * reinicia o SPA e roda de novo o carregamento da sessão, o que parece um segundo
+ * "Loading…" em /login.
  *
- * Guard routes by waiting out `isPending` first (see `use-current-user`), then
- * render this.
+ * Proteja rotas esperando `isPending` primeiro (veja `use-current-user`) e então
+ * renderize isto.
  */
 export function RedirectToSignIn({ to = SIGN_IN_PATH }: { to?: string }) {
   return <Navigate to={to} />;
@@ -81,16 +83,16 @@ export function SignInButtons() {
 }
 
 /**
- * Minimal signed-in identity chip + sign-out. Restyle freely (see the
- * `design-ui` skill). Sign-out is only shown when auth is enabled (the
- * disabled-auth dev user has nothing to sign out of) and the session is not
- * gate-materialized — behind the gate the next request signs the viewer
- * straight back in, so a sign-out control there is a broken loop.
+ * Etiqueta mínima de identidade autenticada + logout. Reestilize à vontade (veja a
+ * skill `design-ui`). O logout só aparece quando a auth está ligada (o usuário
+ * de desenvolvimento com auth desligada não tem do que sair) e a sessão não foi
+ * materializada pelo gate — atrás do gate a próxima requisição autentica o
+ * visitante de volta na hora, então um controle de logout ali é um loop quebrado.
  */
 export function UserButton() {
   const user = useCurrentUser();
-  // Sign-out can take a moment (and can fail when deployed), so the control
-  // shows it is working and cannot be fired twice.
+  // O logout pode levar um momento (e pode falhar quando publicado), então o
+  // controle mostra que está trabalhando e não pode ser disparado duas vezes.
   const [signingOut, setSigningOut] = useState(false);
   const gateSession = useSyncExternalStore(
     subscribeToNothing,
@@ -119,7 +121,7 @@ export function UserButton() {
           disabled={signingOut}
           onClick={() => {
             setSigningOut(true);
-            // Success navigates away; on failure re-enable so it can be retried.
+            // Sucesso navega para fora; na falha, reabilita para poder tentar de novo.
             void signOut().catch(() => setSigningOut(false));
           }}
           className="cursor-pointer text-sm underline-offset-4 opacity-70 hover:underline disabled:cursor-wait disabled:no-underline"

@@ -1,27 +1,27 @@
 /**
- * The upstream identity providers this app offers for sign-in (via the broker).
+ * Os provedores de identidade upstream que este app oferece no login (via o broker).
  *
- * Source of truth for BOTH the server (`server.ts`, one `genericOAuth` provider
- * per entry) and the client (`client.ts` / sign-in buttons). Kept in its own
- * dependency-free module so the client can import it without pulling the
- * server-only Better Auth instance (and `pg`) into the browser bundle.
+ * Fonte da verdade para AMBOS o servidor (`server.ts`, um provedor `genericOAuth`
+ * por entrada) e o cliente (`client.ts` / botões de login). Fica num módulo
+ * próprio sem dependências para o cliente poder importar sem puxar a instância
+ * Better Auth só de servidor (e `pg`) para o bundle do navegador.
  *
- * Each app federates to the shared **auth broker** (`GROK_AUTH_ISSUER`), which
- * holds the real Google/X secrets. The app never sees them — it only knows its
- * own per-app client id/secret and which upstream to ask the broker for (`idp`).
+ * Cada app federa para o **broker de auth** compartilhado (`GROK_AUTH_ISSUER`),
+ * que guarda os segredos reais de Google/X. O app nunca os vê — só conhece o
+ * próprio client id/secret por app e qual upstream pedir ao broker (`idp`).
  *
- * To add an upstream (e.g. GitHub) once the broker supports it: add one entry
- * here (`{ providerId: "grok-github", idp: "github", label: "GitHub" }`). The
- * `providerId` is this app's local id and the OAuth callback path segment
- * (`/api/auth/oauth2/callback/<providerId>`); `idp` is the hint the broker reads
- * to pick the upstream (Better Auth's id for X is still `twitter`).
+ * Para adicionar um upstream (ex.: GitHub) quando o broker suportar: acrescente
+ * uma entrada aqui (`{ providerId: "grok-github", idp: "github", label: "GitHub" }`).
+ * O `providerId` é o id local deste app e o segmento do caminho de callback OAuth
+ * (`/api/auth/oauth2/callback/<providerId>`); `idp` é a dica que o broker lê para
+ * escolher o upstream (o id do Better Auth para o X ainda é `twitter`).
  */
 export type GrokProvider = {
-  /** This app's local provider id; also the callback path segment. */
+  /** Id local do provedor neste app; também o segmento do caminho de callback. */
   providerId: string;
-  /** Upstream hint the broker forwards to (Better Auth social id). */
+  /** Dica de upstream para a qual o broker encaminha (id social do Better Auth). */
   idp: string;
-  /** Human label for the sign-in button. */
+  /** Rótulo legível do botão de login. */
   label: string;
 };
 

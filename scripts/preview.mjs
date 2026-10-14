@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Owns :8081, the built-output QA preview.
+ * Dono da :8081, o preview de QA da saída do build.
  *
- * `vite preview` is strictPort, so a preview left over from an earlier turn
- * both fails the next start and keeps serving the previous build's output.
- * Every restart therefore kills the current port owner first, whoever started
- * it. Owners come from /proc, so this runs only inside the Linux sandbox.
+ * `vite preview` é strictPort, então um preview deixado de um turno anterior
+ * tanto falha a próxima inicialização quanto continua servindo a saída do build anterior.
+ * Todo reinício, portanto, mata primeiro o dono atual da porta, quem quer que o tenha
+ * iniciado. Os donos vêm de /proc, então isto só roda dentro do sandbox Linux.
  *
  *   node scripts/preview.mjs stop|restart
  */
@@ -45,15 +45,15 @@ export function parsePreviewArgs(argv) {
 
 export function parsePid(text) {
   const pid = Number.parseInt(String(text ?? "").trim(), 10);
-  // pid 1 is the sandbox init — never the preview, and dangerous to signal.
+  // O pid 1 é o init do sandbox — nunca o preview, e perigoso de sinalizar.
   return Number.isInteger(pid) && pid > 1 ? pid : null;
 }
 
-/** pgid of a process from its /proc/<pid>/stat line. */
+/** pgid de um processo a partir da linha /proc/<pid>/stat. */
 export function parsePgid(stat) {
   const line = String(stat ?? "");
-  // The comm field is parenthesised and may itself contain spaces; state, ppid
-  // and pgrp are the three fields after it.
+  // O campo comm está entre parênteses e pode ele mesmo conter espaços; state, ppid
+  // e pgrp são os três campos depois dele.
   const end = line.lastIndexOf(") ");
   if (end === -1) return null;
   const pgid = Number.parseInt(line.slice(end + 2).split(/\s+/)[2], 10);
@@ -62,7 +62,7 @@ export function parsePgid(stat) {
 
 const TCP_LISTEN = "0A";
 
-/** Socket inodes of the LISTEN sockets on `port` in a /proc/net/tcp{,6} dump. */
+/** Inodes de socket dos sockets LISTEN na `port` num dump de /proc/net/tcp{,6}. */
 export function parseListenerInodes(procNetTcp, port) {
   const wanted = `:${port.toString(16).toUpperCase().padStart(4, "0")}`;
   const inodes = [];
@@ -75,25 +75,25 @@ export function parseListenerInodes(procNetTcp, port) {
 }
 
 export function looksLikePreviewProcess(cmdline) {
-  // /proc/<pid>/cmdline is NUL-separated.
+  // /proc/<pid>/cmdline é separado por NUL.
   const argv = String(cmdline ?? "")
     .split("\0")
     .filter(Boolean)
     .join(" ");
-  // The sandbox service runs scripts/preview-thumbnail.mjs in this box, and
-  // this script can be running concurrently: neither is ever a target.
+  // O serviço do sandbox roda scripts/preview-thumbnail.mjs nesta caixa, e
+  // este script pode estar rodando ao mesmo tempo: nenhum dos dois é alvo.
   if (/\bpreview[\w-]*\.mjs\b/.test(argv)) return false;
-  // The `npm run preview` wrapper (`npm-cli.js run preview`) and its vite child.
-  // `preview` must be the whole script name: `run preview:stop`/`preview:restart`
-  // are this tooling's own wrappers, and `vite build --outDir preview-dist` is
-  // not a server.
+  // O invólucro `npm run preview` (`npm-cli.js run preview`) e o filho vite dele.
+  // `preview` precisa ser o nome inteiro do script: `run preview:stop`/`preview:restart`
+  // são invólucros desta própria ferramenta, e `vite build --outDir preview-dist` não
+  // é um servidor.
   return /\brun\s+preview(?:\s|$)/.test(argv) || /\bvite\b\s+preview\b/.test(argv);
 }
 
 /**
- * Pids to signal. Port owners are owners by definition; the pidfile pid is only
- * a claim left by an earlier run — pids are re-used across hibernate/revive, so
- * signal it only when its command line still looks like the preview.
+ * Pids a sinalizar. Donos da porta são donos por definição; o pid do arquivo de pid é só
+ * uma reivindicação deixada por uma execução anterior — pids são reutilizados entre hibernar/reviver, então
+ * sinalize-o só quando a linha de comando ainda parecer o preview.
  */
 export function previewOwners({ portPids, pidFilePid, cmdlineOf }) {
   const owners = new Set(portPids);
@@ -117,9 +117,9 @@ async function waitForExit(pids, { isAlive, sleep, timeoutMs, pollMs }) {
 }
 
 /**
- * SIGTERM every live pid, then SIGKILL whatever outlives the grace period.
- * Returns `{ signalled, killed, stubborn }` — `stubborn` is still alive after
- * the SIGKILL wait, which means the port is not reliably free.
+ * SIGTERM em todo pid vivo, depois SIGKILL no que sobreviver ao período de graça.
+ * Devolve `{ signalled, killed, stubborn }` — `stubborn` ainda está vivo depois
+ * da espera do SIGKILL, o que significa que a porta não está livre de forma confiável.
  */
 export async function terminatePids(
   pids,
@@ -134,9 +134,9 @@ export async function terminatePids(
 }
 
 /**
- * What `stop` reports. `after` is the post-kill port check: `unattributed: true`
- * means a listener exists whose pid could not be resolved, so it may not claim
- * the port is free.
+ * O que `stop` reporta. `after` é a checagem da porta depois de matar: `unattributed: true`
+ * significa que existe um listener cujo pid não pôde ser resolvido, então não se pode afirmar
+ * que a porta está livre.
  */
 export function stopOutcome({ signalled, stubborn, after }) {
   const held = [...new Set([...stubborn, ...after.pids])];
@@ -176,21 +176,21 @@ function pgidOf(pid) {
 }
 
 function killPid(pid, signal) {
-  // restart() detaches the server into its own process group, so signal the
-  // group to reach `vite` under the `npm` wrapper. Only for a leader: `-pid` on
-  // a pid that leads no group still reaches any unrelated group numbered pid.
+  // restart() desanexa o servidor no próprio grupo de processos, então sinalize o
+  // grupo para alcançar o `vite` sob o invólucro do `npm`. Só para um líder: `-pid` num
+  // pid que não lidera grupo ainda alcança qualquer grupo não relacionado numerado com esse pid.
   if (pgidOf(pid) === pid) {
     try {
       process.kill(-pid, signal);
       return;
     } catch {
-      // The group exited between the pgid read and the signal.
+      // O grupo saiu entre a leitura do pgid e o sinal.
     }
   }
   try {
     process.kill(pid, signal);
   } catch {
-    // Exited between the liveness check and the signal.
+    // Saiu entre a checagem de vida e o sinal.
   }
 }
 
@@ -198,7 +198,7 @@ function cmdlineOf(pid) {
   try {
     return readFileSync(`/proc/${pid}/cmdline`, "utf8");
   } catch {
-    // Usually a dead pid — the stale pidfile this corroboration exists for.
+    // Em geral um pid morto — o arquivo de pid velho para o qual esta corroboração existe.
     return "";
   }
 }
@@ -221,7 +221,7 @@ function pidsForSocketInodes(inodes) {
     try {
       fds = readdirSync(`/proc/${pid}/fd`);
     } catch {
-      // Exited mid-scan, or owned by another user.
+      // Saiu no meio da varredura, ou pertence a outro usuário.
       continue;
     }
     for (const fd of fds) {
@@ -231,7 +231,7 @@ function pidsForSocketInodes(inodes) {
           break;
         }
       } catch {
-        // fd closed mid-scan.
+        // fd fechado no meio da varredura.
       }
     }
   }
@@ -239,8 +239,8 @@ function pidsForSocketInodes(inodes) {
 }
 
 /**
- * `{ pids, unattributed }` — `unattributed: true` when the port has a listener
- * whose owning pid could not be resolved (an fd dir we may not read).
+ * `{ pids, unattributed }` — `unattributed: true` quando a porta tem um listener
+ * cujo pid dono não pôde ser resolvido (um diretório de fd que talvez não possamos ler).
  */
 function portOwners() {
   const inodes = new Set();
@@ -249,7 +249,7 @@ function portOwners() {
     try {
       dump = readFileSync(file, "utf8");
     } catch {
-      // tcp6 is absent when the box has no IPv6.
+      // tcp6 está ausente quando a caixa não tem IPv6.
       continue;
     }
     for (const inode of parseListenerInodes(dump, PREVIEW_PORT)) inodes.add(inode);
@@ -268,8 +268,8 @@ async function stop(announce = true) {
 
   const outcome = stopOutcome({ signalled, stubborn, after: portOwners() });
   if (!outcome.ok) {
-    // Keep the pidfile: a survivor the port scan cannot attribute leaves it as
-    // the only record a retry could use.
+    // Mantenha o arquivo de pid: um sobrevivente que a varredura da porta não consegue atribuir o deixa como
+    // o único registro que uma nova tentativa poderia usar.
     console.error(`[preview] ${outcome.error}`);
     return false;
   }
@@ -282,7 +282,7 @@ async function waitForReady(failure) {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline && failure() === null) {
     try {
-      // Any HTTP response means the server is bound; a 404 is still ready.
+      // Qualquer resposta HTTP significa que o servidor está vinculado; um 404 ainda está pronto.
       await fetch(PREVIEW_URL, { signal: AbortSignal.timeout(2000) });
       return true;
     } catch {
@@ -320,8 +320,8 @@ async function restart() {
       `nothing answered on ${PREVIEW_URL} within ${secs}s — check that vite.config.ts ` +
         `still sets preview.port ${PREVIEW_PORT}`;
     console.error(`[preview] ${why} — see ${LOG_FILE}`);
-    // A server that binds a few seconds later would serve a build the agent has
-    // already been told to distrust.
+    // Um servidor que se vincule alguns segundos depois serviria um build que o agente já
+    // foi instruído a desconfiar.
     await stop(false);
     return 1;
   }

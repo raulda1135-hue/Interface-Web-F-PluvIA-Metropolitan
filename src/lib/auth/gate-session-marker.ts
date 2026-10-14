@@ -1,12 +1,13 @@
 /**
- * Client-readable marker for gate-materialized sessions ("Sign in with Grok"
- * zero-click sessions minted by `gate-session.server.ts`). Signing out of a
- * gate session is a no-op — the next request re-materializes it from
- * `x-grok-identity` — so `UserButton` uses this to hide its sign-out control.
- * `__Host-` prefixed like the other auth cookies: browsers reject a `__Host-`
- * cookie carrying a `Domain`, so an untrusted sibling `*.grok.me` app cannot
- * plant a parent-domain copy that the host-only clear could never expire.
- * Client-safe: no server imports.
+ * Marcador legível pelo cliente para sessões materializadas pelo gate ("Sign in
+ * with Grok": sessões sem clique criadas por `gate-session.server.ts`). Sair de
+ * uma sessão de gate não faz nada — a próxima requisição a rematerializa a
+ * partir de `x-grok-identity` — então `UserButton` usa isto para esconder o
+ * controle de logout. Prefixo `__Host-` como os outros cookies de auth: os
+ * navegadores rejeitam um cookie `__Host-` que carregue `Domain`, então um app
+ * irmão não confiável em `*.grok.me` não consegue plantar uma cópia no domínio
+ * pai que a limpeza restrita ao host jamais expiraria.
+ * Seguro no cliente: sem imports de servidor.
  */
 export const GATE_SESSION_MARKER_COOKIE = "__Host-grok_gate_session";
 

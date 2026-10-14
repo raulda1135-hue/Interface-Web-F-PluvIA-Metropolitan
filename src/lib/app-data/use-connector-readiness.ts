@@ -36,16 +36,16 @@ async function isConnectorReady(): Promise<boolean> {
 }
 
 /**
- * While `waiting` is true (a connector call returned `pending`), probes the
- * server for the connector token and calls `refetch` once it is present. The
- * probe is a header check on the app's own server — it never reaches the gate.
- * A `connector-token-ready` bridge event from the Grok preview chrome triggers
- * `refetch` immediately. A top-level page (download/export, local dev, the
- * sandbox's own `npm run preview`) is not framed by any preview, so no token
- * can ever arrive: the hook reports `not_embedded` without probing. Any framed
- * page probes, even when the parent origin cannot be resolved (empty referrer,
- * no `ancestorOrigins`): the token comes through the preview proxy, and the
- * bridge event is only the faster signal.
+ * Enquanto `waiting` é true (uma chamada de conector devolveu `pending`), sonda o
+ * servidor pelo token do conector e chama `refetch` assim que ele está presente. A
+ * sonda é uma checagem de header no próprio servidor do app — nunca chega ao gate.
+ * Um evento de ponte `connector-token-ready` da interface de preview do Grok dispara
+ * `refetch` na hora. Uma página no topo (download/export, dev local, o próprio
+ * `npm run preview` do sandbox) não está emoldurada por nenhum preview, então nenhum token
+ * pode chegar: o hook reporta `not_embedded` sem sondar. Qualquer página emoldurada
+ * sonda, mesmo quando a origin do pai não pode ser resolvida (referrer vazio,
+ * sem `ancestorOrigins`): o token vem pelo proxy do preview, e o
+ * evento da ponte é só o sinal mais rápido.
  */
 export function useRefetchWhenConnectorReady(
   waiting: boolean,
@@ -77,8 +77,8 @@ export function useRefetchWhenConnectorReady(
       try {
         await refetchRef.current();
       } catch {
-        // The query owns its own error state; a failed refetch must not stop
-        // the probe loop.
+        // A query cuida do próprio estado de erro; um refetch que falha não pode parar
+        // o loop da sonda.
       } finally {
         refetching = false;
       }
@@ -97,8 +97,8 @@ export function useRefetchWhenConnectorReady(
     const onTokenReady = () => {
       void runRefetch();
     };
-    // Time-based terminal state: a probe that never settles or a refetch that
-    // throws cannot leave the UI on "waiting" forever.
+    // Estado terminal baseado em tempo: uma sonda que nunca assenta ou um refetch que
+    // lança não pode deixar a tela em "waiting" para sempre.
     const deadline = setTimeout(() => {
       if (!cancelled) setTimedOut(true);
     }, READINESS_PROBE_MAX_TOTAL_MS);

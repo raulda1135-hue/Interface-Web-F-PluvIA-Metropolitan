@@ -12,7 +12,7 @@ import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
 import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
 import { isMigrationFile } from "./scripts/migration-plan.mjs";
 
-/** The files `src/lib/db.ts` globs — same directory, same non-recursive scope. */
+/** Os arquivos que `src/lib/db.ts` inclui no glob — mesmo diretório, sem recursão. */
 function hasGlobbedMigrations(root: string): boolean {
   try {
     return readdirSync(join(root, "migrations")).some(isMigrationFile);
@@ -22,13 +22,13 @@ function hasGlobbedMigrations(root: string): boolean {
 }
 
 /**
- * Finish PGLite bootstrap during dev-server setup (before traffic). Vite awaits
- * async `configureServer` hooks. Production: `src/lib/db` kicks `ensureDbReady`
- * on import.
+ * Conclui o bootstrap do PGLite na configuração do servidor de dev (antes do tráfego).
+ * O Vite espera hooks `configureServer` assíncronos. Em produção, `src/lib/db`
+ * dispara `ensureDbReady` na importação.
  *
- * Vite awaiting the hook puts this on time-to-first-render, so an app with no
- * migrations — no schema to apply — skips it entirely rather than paying for a
- * PGLite instance it never queries.
+ * Como o Vite espera o hook, isso entra no tempo até a primeira renderização. Um app
+ * sem migrações — sem esquema para aplicar — pula isso por completo, em vez de pagar
+ * por uma instância do PGLite que nunca consulta.
  */
 function pgliteBootstrapPlugin(): Plugin {
   return {
@@ -52,23 +52,23 @@ function pgliteBootstrapPlugin(): Plugin {
 }
 
 /**
- * Live-preview OAuth popup — handled HERE so the agent never has to create a
- * `/auth/popup` route (and cannot break it by scaffolding a React page that
- * paints the full app shell in the popup).
+ * Popup de OAuth do preview ao vivo — tratado AQUI para o agente nunca precisar
+ * criar a rota `/auth/popup` (e não poder quebrá-la ao montar uma página React
+ * que pinta o shell inteiro do app dentro do popup).
  *
- * `signIn` (client.ts) opens `/auth/popup?providerId=…` in a top-level window.
- * This middleware runs before TanStack Start, calls `handleAuthPopupRequest`,
- * and returns the 302 / completion HTML. Deployed apps do not use the popup
- * (full-page OAuth redirect), so `apply: "serve"` is enough.
+ * `signIn` (client.ts) abre `/auth/popup?providerId=…` numa janela de nível superior.
+ * Este middleware roda antes do TanStack Start, chama `handleAuthPopupRequest`
+ * e devolve o 302 / o HTML de conclusão. Apps publicados não usam o popup
+ * (redirecionamento OAuth em página inteira), então `apply: "serve"` basta.
  */
 function authPopupPlugin(): Plugin {
   return {
     name: "app-builder:auth-popup",
     apply: "serve",
     configureServer(server) {
-      // Register immediately (not in a returned post-hook) so we run BEFORE
-      // TanStack Start / the SPA HTML fallback. A model-authored
-      // `src/routes/auth/popup.tsx` React page must never win this path.
+      // Registra na hora (não num post-hook devolvido) para rodar ANTES do
+      // TanStack Start / do fallback HTML da SPA. Uma página React
+      // `src/routes/auth/popup.tsx` escrita pelo modelo nunca pode ganhar este caminho.
       server.middlewares.use(async (req, res, next) => {
         try {
           const rawUrl = req.url ?? "";
@@ -100,8 +100,8 @@ function authPopupPlugin(): Plugin {
               requestHeaders.set(key, value);
             }
           }
-          // Ensure Host is the public preview host so Better Auth's dynamic
-          // baseURL / redirect_uri match the popup origin.
+          // Garante que Host seja o host público do preview, para a baseURL
+          // dinâmica do Better Auth e o redirect_uri baterem com a origem do popup.
           if (!requestHeaders.has("host")) requestHeaders.set("host", host);
 
           const request = new Request(`${proto}://${host}${rawUrl}`, {
@@ -115,7 +115,7 @@ function authPopupPlugin(): Plugin {
           const response = await mod.handleAuthPopupRequest(request);
 
           res.statusCode = response.status;
-          // Preserve multiple Set-Cookie headers (OAuth state + session).
+          // Preserva vários cabeçalhos Set-Cookie (estado do OAuth + sessão).
           const setCookies =
             typeof response.headers.getSetCookie === "function"
               ? response.headers.getSetCookie()
@@ -142,8 +142,8 @@ function authPopupPlugin(): Plugin {
   };
 }
 
-// `0.0.0.0:8080` is the live-preview contract — don't change host/port.
-// The dev server starts once `src/router.tsx` and `src/routes/` exist — see
+// `0.0.0.0:8080` é o contrato do preview ao vivo — não mude host/porta.
+// O servidor de dev sobe quando `src/router.tsx` e `src/routes/` existem — veja
 // AGENTS.md § "First scaffold".
 export default defineConfig(({ command, isPreview }) => ({
   server: {
@@ -159,11 +159,11 @@ export default defineConfig(({ command, isPreview }) => ({
   resolve: { tsconfigPaths: true },
   plugins: [
     pgliteBootstrapPlugin(),
-    // Before tanstackStart so /auth/popup never falls through to the SPA.
+    // Antes do tanstackStart, para /auth/popup nunca cair na SPA.
     authPopupPlugin(),
-    // Dev-only /__app-env, read by scripts/check-auth-invariant.mjs.
+    // Só em dev: /__app-env, lido por scripts/check-auth-invariant.mjs.
     appEnvPlugin(),
-    // PWA head + ?install=1 tutorial page; runs before Start/Nitro.
+    // Cabeçalho PWA + página de tutorial ?install=1; roda antes do Start/Nitro.
     grokPwaPlugin(),
     tailwindcss(),
     tanstackStart(),
@@ -171,9 +171,9 @@ export default defineConfig(({ command, isPreview }) => ({
       ? [
           nitro({
             preset: "vercel",
-            // Auto-registers server/middleware/* (the PWA install page +
-            // manifest + head-tag middleware). Nitro v3 defaults serverDir to
-            // false, so removing this silently unwires /?install=1 on deploys.
+            // Registra sozinho server/middleware/* (a página de instalação do PWA +
+            // o manifesto + o middleware das tags do head). O Nitro v3 deixa serverDir
+            // como false por padrão; tirar isto desliga /?install=1 nos deploys sem aviso.
             serverDir: "./server",
           }),
         ]

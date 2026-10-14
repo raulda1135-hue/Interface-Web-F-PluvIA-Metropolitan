@@ -1,4 +1,4 @@
--- One profile per email. Collapse older duplicates, then enforce it.
+-- Um perfil por e-mail. Colapsa as duplicatas mais antigas e depois impõe a regra.
 
 delete from emergency_activations
 where user_id in (

@@ -1,11 +1,11 @@
 import { createMiddleware } from "@tanstack/react-start";
 
 /**
- * Auth middleware for server functions — the standard way to get the caller's
- * verified user id. When deployed the session cookie is same-origin and rides
- * along automatically. In the live preview the client also forwards the bearer
- * token (partitioned cookies) via the `.client` hook below — call sites do not
- * thread it themselves.
+ * Middleware de auth para server functions — a forma padrão de obter o id do
+ * usuário verificado de quem chama. Quando publicado, o cookie de sessão é
+ * same-origin e vai junto automaticamente. No preview ao vivo o cliente também
+ * encaminha o bearer token (cookies particionados) pelo hook `.client` abaixo —
+ * os pontos de chamada não passam ele por conta própria.
  *
  *   import { createServerFn } from "@tanstack/react-start";
  *   import { getSql } from "@/lib/db";
@@ -18,29 +18,30 @@ import { createMiddleware } from "@tanstack/react-start";
  *       return sql`select * from todos where user_id = ${context.userId}`;
  *     });
  *
- * Signed out with auth on (live preview included) -> throws `UnauthorizedError`
- * (see `verify.server.ts`). With auth disabled (`VITE_AUTH_ENABLED=false`, the
- * shipped default) it resolves the shared dev user — but throws instead when a
- * `DATABASE_URL` is also set, so an app without sign-in must not use this at
- * all. On the auth-on path, use it on every server function that touches
- * per-user data and scope every query by `context.userId`.
+ * Deslogado com auth ligada (preview ao vivo incluso) -> lança `UnauthorizedError`
+ * (veja `verify.server.ts`). Com auth desligada (`VITE_AUTH_ENABLED=false`, o
+ * padrão enviado) resolve o usuário de desenvolvimento compartilhado — mas lança
+ * em vez disso quando um `DATABASE_URL` também está definido, então um app sem
+ * login não deve usar isto. No caminho com auth ligada, use em toda server
+ * function que toca dados por usuário e restrinja toda query por `context.userId`.
  */
 export const authMiddleware = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
-    // Live preview (partitioned iframe): the session rides a bearer token, not a
-    // cookie, so forward it to the server. Null when deployed (cookie auth), so
-    // this is a no-op there.
+    // Preview ao vivo (iframe particionado): a sessão vai num bearer token, não
+    // num cookie, então encaminhe ao servidor. `null` quando publicado (auth por
+    // cookie), então aqui não faz nada.
     const { getBearerToken } = await import("./client");
     return next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
   })
   .server(async ({ next, context }) => {
-    // ONLY import `*.server` modules here. This file is dual client/server
-    // (bearer hook on the client). A plain `./isolation` path was renamed to
-    // `isolation.server.ts` — keep this import in sync so image `tsc` resolves
-    // it, and so Vite does not ship `@tanstack/react-start/server` to the browser.
+    // Importe SOMENTE módulos `*.server` aqui. Este arquivo é dual cliente/servidor
+    // (hook de bearer no cliente). Um caminho simples `./isolation` foi renomeado
+    // para `isolation.server.ts` — mantenha este import sincronizado para o `tsc`
+    // da imagem resolver, e para o Vite não enviar `@tanstack/react-start/server`
+    // ao navegador.
     const { assertSameSiteRequest } = await import("./isolation.server");
     const { requireUserId } = await import("./verify.server");
-    // Reject scripted cross-site/sibling requests before touching per-user data.
+    // Rejeita requisições cross-site/irmãs com script antes de tocar dados por usuário.
     assertSameSiteRequest();
     const userId = await requireUserId(context.bearerToken);
     return next({ context: { userId } });

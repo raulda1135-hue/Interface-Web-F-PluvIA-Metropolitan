@@ -1,13 +1,13 @@
 /**
- * Dev-only `/__app-env` endpoint: the client env the running Vite server
- * resolved, as JSON.
+ * Endpoint `/__app-env` só de desenvolvimento: o env do cliente que o servidor Vite
+ * em execução resolveu, em JSON.
  *
- * `scripts/check-auth-invariant.mjs` reads it to compare the live dev server's
- * `VITE_AUTH_ENABLED` against the value the next build will resolve. The
- * config is loaded even when Vite is started outside `scripts/with-app-env.mjs`
- * — the case that check exists to catch. These are the same values Vite inlines
- * into the client bundle, and `apply: "serve"` keeps the route out of deployed
- * apps.
+ * `scripts/check-auth-invariant.mjs` o lê para comparar o `VITE_AUTH_ENABLED` do
+ * servidor de desenvolvimento ao vivo com o valor que o próximo build vai resolver. A
+ * config é carregada mesmo quando o Vite é iniciado fora de `scripts/with-app-env.mjs`
+ * — o caso que essa checagem existe para pegar. São os mesmos valores que o Vite embute
+ * no bundle do cliente, e `apply: "serve"` mantém a rota fora dos apps
+ * publicados.
  */
 export const APP_ENV_ROUTE = "/__app-env";
 

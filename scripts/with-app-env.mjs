@@ -1,23 +1,23 @@
 #!/usr/bin/env node
 /**
- * Run a command with `.grok/app-env.json` merged into its environment.
+ * Executa um comando com `.grok/app-env.json` mesclado no ambiente dele.
  *
- * `dev`, `build` and `preview` all route through this wrapper, so the dev
- * server, the built bundle and the preview server can never disagree about
- * `VITE_AUTH_ENABLED` — a divergence that only shows up as a built-output
- * mismatch long after the fact. Anything that starts Vite directly bypasses it.
+ * `dev`, `build` e `preview` passam por este invólucro, então o servidor de
+ * desenvolvimento, o bundle compilado e o servidor de preview nunca discordam sobre
+ * `VITE_AUTH_ENABLED` — uma divergência que só aparece como divergência da
+ * saída do build muito depois. Qualquer coisa que inicie o Vite direto o contorna.
  *
- * Only `VITE_`-prefixed keys are honored: the file is a build flag carrier, not
- * a secret store, and only `VITE_` vars reach the browser anyway. A real
- * `process.env` entry always wins, so an explicit override still works.
+ * Só chaves com prefixo `VITE_` são honradas: o arquivo carrega flags de build, não
+ * um cofre de segredos, e só variáveis `VITE_` chegam ao navegador mesmo. Uma entrada
+ * real de `process.env` sempre vence, então uma sobrescrita explícita ainda funciona.
  *
- * That precedence also means the file governs this workspace only. A deployed
- * build runs with the provider's project env, where the deployer sets
- * `VITE_AUTH_ENABLED` itself (today unconditionally `"true"`), so the deployed
- * flag is the platform's, not this file's.
+ * Essa precedência também significa que o arquivo governa só esta área de trabalho. Um build
+ * publicado roda com o env de projeto do provedor, onde quem publica define
+ * `VITE_AUTH_ENABLED` por conta própria (hoje, incondicionalmente `"true"`), então a flag
+ * publicada é da plataforma, não deste arquivo.
  *
- * Vite picks the values up because `loadEnv` prefix-matches entries already in
- * `process.env`, which is why the merge has to happen before Vite starts.
+ * O Vite pega os valores porque `loadEnv` casa por prefixo entradas que já estão em
+ * `process.env`, e por isso a mesclagem tem de acontecer antes de o Vite iniciar.
  */
 import { spawn } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
@@ -30,9 +30,9 @@ export const APP_ENV_REL_PATH = ".grok/app-env.json";
 const VITE_PREFIX = "VITE_";
 
 /**
- * Parse an app-env document, keeping only `VITE_`-prefixed string entries.
- * Anything unparseable is an empty environment — a workspace without the file
- * must behave exactly like today (auth on, no overrides).
+ * Interpreta um documento de app-env, mantendo só entradas string com prefixo `VITE_`.
+ * Qualquer coisa ilegível é um ambiente vazio — uma área de trabalho sem o arquivo
+ * deve se comportar exatamente como hoje (autenticação ligada, sem sobrescritas).
  */
 export function parseAppEnv(text) {
   let parsed;
@@ -51,7 +51,7 @@ export function parseAppEnv(text) {
   return env;
 }
 
-/** The app env recorded under `root`, or `{}` when the file is absent. */
+/** O env do app registrado em `root`, ou `{}` quando o arquivo está ausente. */
 export function readAppEnv(root) {
   try {
     return parseAppEnv(readFileSync(join(root, APP_ENV_REL_PATH), "utf8"));
@@ -60,19 +60,19 @@ export function readAppEnv(root) {
   }
 }
 
-/** File values under the process environment: an explicit override wins. */
+/** Valores do arquivo sob o ambiente do processo: uma sobrescrita explícita vence. */
 export function mergeAppEnv(appEnv, processEnv) {
   return { ...appEnv, ...processEnv };
 }
 
 /**
- * Translate a child's `exit` `(code, signal)` into this process's exit status.
+ * Traduz o `exit` `(code, signal)` de um filho no status de saída deste processo.
  *
- * Do not re-raise the signal with `process.kill(process.pid, signal)`: under
- * qemu-user (amd64 image builds on an arm host) a self-directed signal is
- * routinely delivered as SIGSEGV to the wrong process, which takes down the
- * test worker and fails the image build. `128 + signo` is what a shell reports
- * for a signal-killed command, so a cancelled `vite build` is still a failure.
+ * Não releve o sinal com `process.kill(process.pid, signal)`: sob
+ * qemu-user (builds de imagem amd64 num host arm) um sinal dirigido a si mesmo é
+ * entregue com frequência como SIGSEGV ao processo errado, o que derruba o
+ * worker de teste e falha o build da imagem. `128 + signo` é o que um shell reporta
+ * para um comando morto por sinal, então um `vite build` cancelado continua sendo falha.
  */
 export function exitStatusFromChild(code, signal) {
   if (signal) {
@@ -82,17 +82,17 @@ export function exitStatusFromChild(code, signal) {
   return code ?? 1;
 }
 
-/** The workspace root (this file lives in `<root>/scripts/`). */
+/** A raiz da área de trabalho (este arquivo vive em `<root>/scripts/`). */
 export function projectRoot() {
   return dirname(dirname(fileURLToPath(import.meta.url)));
 }
 
 /**
- * Whether `moduleUrl` is the script node was asked to run.
+ * Se `moduleUrl` é o script que o node foi pedido para executar.
  *
- * Both sides are resolved through symlinks: node realpaths `import.meta.url`
- * but leaves `process.argv[1]` as typed, so comparing them raw makes a CLI
- * launched through a symlinked path (`/tmp` on macOS) a silent no-op.
+ * Os dois lados são resolvidos através de symlinks: o node faz realpath de `import.meta.url`
+ * mas deixa `process.argv[1]` como foi digitado, então compará-los crus torna uma CLI
+ * lançada por um caminho com symlink (`/tmp` no macOS) uma operação nula silenciosa.
  */
 export function isMainModule(moduleUrl) {
   const entry = process.argv[1];
@@ -112,7 +112,7 @@ function main(argv) {
   }
   const env = mergeAppEnv(readAppEnv(projectRoot()), process.env);
   const child = spawn(command, args, { stdio: "inherit", env });
-  // The dev server is long-running and is stopped by signalling this wrapper.
+  // O servidor de desenvolvimento é de longa duração e é parado sinalizando este invólucro.
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     process.on(signal, () => child.kill(signal));
   }
