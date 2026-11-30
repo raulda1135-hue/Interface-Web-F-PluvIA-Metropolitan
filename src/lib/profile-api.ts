@@ -1,5 +1,7 @@
+import { adaptarAutenticacao } from "@/lib/adaptador-autenticacao";
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
+import { podeOperarAlertas } from "@/lib/regras-alerta";
 import { authMiddleware } from "@/lib/auth/middleware";
 import {
   FREQUENCY_OPTIONS,
@@ -30,6 +32,7 @@ type ProfileRow = {
   notificar_email: unknown;
   notificar_push: unknown;
   frequencia_alerta: string;
+  id_municipio: unknown;
   situacao: string;
   vinculado: unknown;
   membro_desde: unknown;
@@ -41,7 +44,19 @@ type Identity = {
   email: string;
   name: string;
   image: string | null;
+  /** E-mail confirmado pelo provedor (Google). Cadastro por e-mail e senha chega como false. */
+  verified: boolean;
 };
+
+/**
+ * Papel inicial a partir do e-mail. Só um e-mail confirmado pelo Google pode virar administrador ou pesquisador;
+ * no cadastro por e-mail e senha não há confirmação, então qualquer um digitaria o e-mail do administrador ou um
+ * domínio institucional. Esses cadastros entram como comum, e o administrador promove depois se quiser.
+ */
+function classifyIdentity(identity: Identity): { role: Role; institution: string } {
+  if (!identity.verified) return { role: "comum", institution: "Conta pessoal" };
+  return classifyEmail(identity.email);
+}
 
 function flag(value: unknown): boolean {
   return value === true || value === "t" || value === "true" || value === 1;
@@ -57,7 +72,7 @@ function asIso(value: unknown): string {
 }
 
 function asRole(value: string): Role {
-  if (value === "pesquisador" || value === "administrador") return value;
+  if (value === "pesquisador" || value === "operador" || value === "administrador") return value;
   return "comum";
 }
 
@@ -81,6 +96,7 @@ function mapProfile(row: ProfileRow): Profile {
     notifyEmail: flag(row.notificar_email),
     notifyPush: flag(row.notificar_push),
     alertFrequency: row.frequencia_alerta,
+    municipioId: row.id_municipio === null || row.id_municipio === undefined ? null : Number(row.id_municipio),
     status: asStatus(row.situacao),
     linked: flag(row.vinculado),
     memberSince: asIso(row.membro_desde),
@@ -106,8 +122,8 @@ function isUniqueViolation(error: unknown): boolean {
 
 async function loadIdentity(userId: string): Promise<Identity> {
   const sql = await getSql();
-  const rows = await sql<{ email: string; name: string; image: string | null }>`
-    select email, name, image from "user" where id = ${userId} limit 1
+  const rows = await sql<{ email: string; name: string; image: string | null; verified: boolean | null }>`
+    select email, name, image, "emailVerified" as verified from "user" where id = ${userId} limit 1
   `;
   const row = rows[0];
   if (!row?.email) throw new Error("Unauthorized");
@@ -116,6 +132,7 @@ async function loadIdentity(userId: string): Promise<Identity> {
     email: row.email.trim().toLowerCase(),
     name: row.name?.trim() || "Usuário",
     image: safeImage(row.image),
+    verified: row.verified === true,
   };
 }
 
@@ -138,6 +155,8 @@ async function findProfile(userId: string): Promise<Profile | null> {
   if (direct[0]) return touch(userId);
 
   const identity = await loadIdentity(userId);
+  // Sem e-mail confirmado, não assume um perfil pré-cadastrado pelo administrador nem o de outra pessoa.
+  if (!identity.verified) return null;
   const email = identity.email;
   const byEmail = await sql<ProfileRow>`
     select * from profiles
@@ -164,23 +183,20 @@ async function findProfile(userId: string): Promise<Profile | null> {
   return touch(userId);
 }
 
-async function requireActive(userId: string): Promise<Profile> {
-  const profile = await findProfile(userId);
-  if (!profile || !profile.linked) throw new Error("Unauthorized");
-  if (profile.status !== "ativo") throw new Error("Conta inativa");
-  return profile;
+const autenticacao = adaptarAutenticacao({ buscarPerfil: findProfile });
+
+export async function requireActive(userId: string): Promise<Profile> {
+  return autenticacao.exigirAtivo(userId);
 }
 
-async function requireAdmin(userId: string): Promise<Profile> {
-  const profile = await requireActive(userId);
-  if (profile.role !== "administrador") throw new Error("Acesso negado");
-  return profile;
+export async function requireAdmin(userId: string): Promise<Profile> {
+  return autenticacao.exigirAdmin(userId);
 }
 
 export type EntryResult =
   | { kind: "consent"; preview: ConsentPreview }
   | { kind: "blocked" }
-  | { kind: "go"; to: "/usuarios" | "/mapa" };
+  | { kind: "go"; to: "/inicio" };
 
 export const resolveEntry = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -188,7 +204,7 @@ export const resolveEntry = createServerFn({ method: "GET" })
     const profile = await findProfile(context.userId);
     if (!profile) {
       const identity = await loadIdentity(context.userId);
-      const classified = classifyEmail(identity.email);
+      const classified = classifyIdentity(identity);
       return {
         kind: "consent",
         preview: {
@@ -206,7 +222,7 @@ export const resolveEntry = createServerFn({ method: "GET" })
 
 export type AcceptResult =
   | { outcome: "created" }
-  | { outcome: "existing"; to: "/usuarios" | "/mapa" }
+  | { outcome: "existing"; to: "/inicio" }
   | { outcome: "blocked" };
 
 export const acceptConsent = createServerFn({ method: "POST" })
@@ -218,7 +234,7 @@ export const acceptConsent = createServerFn({ method: "POST" })
       return { outcome: "existing", to: destinationFor(existing.role) };
     }
     const identity = await loadIdentity(context.userId);
-    const classified = classifyEmail(identity.email);
+    const classified = classifyIdentity(identity);
     const sql = await getSql();
     const already = await sql<ProfileRow>`
       select * from profiles where lower(email) = ${identity.email} limit 1
@@ -311,6 +327,7 @@ async function writeProfile(next: Profile): Promise<Profile> {
       curso = ${next.course},
       cargo = ${next.occupation},
       regiao = ${next.region},
+      id_municipio = (select id_municipio from municipio where nome = ${next.region}),
       idioma = ${next.language},
       notificar_email = ${next.notifyEmail},
       notificar_push = ${next.notifyPush},
@@ -370,10 +387,10 @@ export type UserPage = {
   total: number;
   page: number;
   pageSize: number;
-  counts: { todos: number; comum: number; pesquisador: number; administrador: number };
+  counts: { todos: number; comum: number; pesquisador: number; operador: number; administrador: number };
 };
 
-const ROLES = new Set<Role>(["comum", "pesquisador", "administrador"]);
+const ROLES = new Set<Role>(["comum", "pesquisador", "operador", "administrador"]);
 const ACTIVITIES = new Set<ActivityStatus>(["super_ativo", "ativo", "dormente", "inativo"]);
 const LIST_LIMIT = 200;
 
@@ -438,11 +455,11 @@ export const listUsers = createServerFn({ method: "POST" })
     const grouped = await sql<{ role: string; n: number }>`
       select tipo as role, count(*)::int as n from profiles group by tipo
     `;
-    const counts = { todos: 0, comum: 0, pesquisador: 0, administrador: 0 };
+    const counts = { todos: 0, comum: 0, pesquisador: 0, operador: 0, administrador: 0 };
     for (const group of grouped) {
       const n = Number(group.n) || 0;
       counts.todos += n;
-      if (group.role === "comum" || group.role === "pesquisador" || group.role === "administrador") {
+      if (group.role === "comum" || group.role === "pesquisador" || group.role === "operador" || group.role === "administrador") {
         counts[group.role] = n;
       }
     }
@@ -729,10 +746,13 @@ export const latestActivation = createServerFn({ method: "GET" })
     return readLatest();
   });
 
+/** Aciona os protocolos de emergência: só administrador e Operador - Defesa Civil, com trava de 60 s. */
 export const activateEmergency = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }): Promise<Activation> => {
     const profile = await requireActive(context.userId);
+    if (!podeOperarAlertas(profile.role))
+      throw new Error("Somente administradores e operadores da Defesa Civil acionam os protocolos de emergência.");
     const current = await readLatest();
     if (current && Date.now() - new Date(current.at).getTime() < 60_000) return current;
     const sql = await getSql();

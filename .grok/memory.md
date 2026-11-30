@@ -1,0 +1,1 @@
+- Issue da página Início: https://github.com/raulspinheiro/fpluvia/issues/20 (filha de #1). [2026-10-14]

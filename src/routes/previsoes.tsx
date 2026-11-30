@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell, RequireProfile } from "@/components/shell";
-import { ForecastView } from "@/components/modules";
+import { PrevisoesView } from "@/components/previsoes-view";
 
 export const Route = createFileRoute("/previsoes")({
   component: Page,
@@ -10,7 +10,7 @@ function Page() {
   return (
     <RequireProfile>
       <AppShell>
-        <ForecastView />
+        <PrevisoesView />
       </AppShell>
     </RequireProfile>
   );

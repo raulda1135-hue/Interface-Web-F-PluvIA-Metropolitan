@@ -169,3 +169,30 @@
     opacity: 0;
   }
 }
+
+/*
+ * Cartões de conteúdo (tabelas, gráficos, listas, mapas e indicadores): fundo branco e texto preto.
+ * Os tokens de texto e borda são redefinidos só dentro do cartão; superfícies escuras aninhadas
+ * (campos, seletores, blocos internos) ficam claras. Cores de marca, de nível, de método e de status
+ * não mudam.
+ */
+/* Fora de camada de propósito: precisa vencer as utilidades bg-navy-950/* aninhadas. */
+.cartao {
+  background-color: #ffffff;
+  color: #0a0a0a;
+  --color-ink: #0a0a0a;
+    --color-muted: #333d47;
+    --color-faint: #56616d;
+    --color-line: #d5dce4;
+    --color-navy-900: #ffffff;
+    --color-navy-850: #f3f6f9;
+    --color-navy-800: #eef2f6;
+    --color-navy-700: #e4ebf2;
+}
+.cartao [class*="bg-navy-950"] {
+  background-color: #f1f4f8;
+}
+.cartao a[class*="hover:bg-navy-950"]:hover,
+.cartao button[class*="hover:bg-navy-950"]:hover {
+  background-color: #e3e9f0;
+}

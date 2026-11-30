@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { RequireProfile } from "@/components/shell";
-import { MapDashboard } from "@/components/map-dashboard";
+import { AppShell, RequireProfile } from "@/components/shell";
+import { MapaView } from "@/components/mapa-view";
 
 export const Route = createFileRoute("/mapa")({
   component: Page,
@@ -9,7 +9,9 @@ export const Route = createFileRoute("/mapa")({
 function Page() {
   return (
     <RequireProfile>
-      <MapDashboard />
+      <AppShell>
+        <MapaView />
+      </AppShell>
     </RequireProfile>
   );
 }

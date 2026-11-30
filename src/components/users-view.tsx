@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { FlaskConical, Plus, Search, Shield, SlidersHorizontal, UserRound, Users } from "lucide-react";
+import { FlaskConical, Plus, Search, Shield, Siren, SlidersHorizontal, UserRound, Users } from "lucide-react";
 import {
   ACTIVITY_LABEL,
   ROLE_LABEL,
@@ -83,6 +83,7 @@ export function UsersView() {
     { id: "todos", label: "Todos", icon: Users },
     { id: "comum", label: "Comum", icon: UserRound },
     { id: "pesquisador", label: "Pesquisador", icon: FlaskConical },
+    { id: "operador", label: "Operador - Defesa Civil", icon: Siren },
     { id: "administrador", label: "Administrador", icon: Shield },
   ];
 
@@ -162,6 +163,7 @@ export function UsersView() {
             <option value="todos">Filtrar por Papel, Tipo de usuário</option>
             <option value="comum">Comum</option>
             <option value="pesquisador">Pesquisador</option>
+            <option value="operador">Operador - Defesa Civil</option>
             <option value="administrador">Administrador</option>
           </select>
           <select
@@ -205,7 +207,7 @@ export function UsersView() {
       <ul className="flex flex-col gap-2">
         {loading && !data ? <li className="rounded-shell border border-line px-4 py-8 text-center text-sm text-muted">Carregando usuários…</li> : null}
         {data?.rows.map((user) => (
-          <li key={user.userId} className="flex flex-col gap-3 rounded-shell border border-line bg-navy-900 px-3 py-3 sm:flex-row sm:items-center">
+          <li key={user.userId} className="flex flex-col gap-3 rounded-shell border border-line cartao px-3 py-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <Avatar name={user.name} imageUrl={user.imageUrl} className="size-11 text-sm" />
               <div className="min-w-0">
@@ -282,7 +284,7 @@ export function UsersView() {
           onSaved={(next) => {
             setDialog(null);
             if (next.userId === me.userId && next.role !== "administrador") {
-              void navigate({ to: "/mapa" });
+              void navigate({ to: "/inicio" });
               return;
             }
             refresh();
@@ -398,7 +400,7 @@ function TypeDialog({
   onClose: () => void;
   onSaved: (next: Profile) => void;
 }) {
-  const options = (["comum", "pesquisador", "administrador"] as const).filter((item) => item !== user.role);
+  const options = (["comum", "pesquisador", "operador", "administrador"] as const).filter((item) => item !== user.role);
   const [role, setRole] = useState<Role>(options[0] ?? "comum");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

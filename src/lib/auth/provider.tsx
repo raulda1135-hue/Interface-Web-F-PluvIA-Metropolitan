@@ -1,15 +1,14 @@
 import type { ReactNode } from "react";
 
 /**
- * Provider de cliente da aplicação inteira, montado uma vez perto da raiz (em
- * `src/routes/__root.tsx`):
+ * App-wide client provider mounted once near the root (in `src/routes/__root.tsx`):
  *
  *   <AuthProvider><Outlet /></AuthProvider>
  *
- * O cliente React do Better Auth (`@/lib/auth/client`) NÃO precisa de provider de
- * contexto — o `useSession()` funciona sozinho — então hoje isto só repassa os
- * filhos. Fica como o único ponto de montagem estável para futuros providers do
- * lado do cliente (ex.: um provider de toast ou de tema) sem mexer na casca da raiz.
+ * Better Auth's React client (`@/lib/auth/client`) needs NO context provider —
+ * its `useSession()` works standalone — so this is a passthrough today. It's
+ * kept as the single, stable mount point for any future client-side providers
+ * (e.g. a toast or theme provider) without churning the root shell.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   return <>{children}</>;

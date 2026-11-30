@@ -20,9 +20,14 @@ export function CloudMark({ className }: { className?: string }) {
 export function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="grid size-11 place-items-center rounded-control bg-brand/15 text-brand">
-        <CloudMark className="size-8" />
-      </span>
+      <img
+        src="/media/logo/logomarca-96.webp"
+        srcSet="/media/logo/logomarca-96.webp 1x, /media/logo/logomarca-192.webp 2x"
+        alt=""
+        width={44}
+        height={44}
+        className="size-11 shrink-0 rounded-full"
+      />
       <span className="leading-none">
         <span className="block font-display text-xl font-semibold tracking-tight text-ink">
           F-Pluv<span className="text-brand">IA</span>
@@ -97,6 +102,7 @@ export function levelTone(level: string): string {
 export function roleTone(role: Role): string {
   if (role === "administrador") return "bg-brand text-navy-950";
   if (role === "pesquisador") return "bg-navy-700 text-brand";
+  if (role === "operador") return "bg-warn/15 text-warn";
   return "bg-ok/15 text-ok";
 }
 

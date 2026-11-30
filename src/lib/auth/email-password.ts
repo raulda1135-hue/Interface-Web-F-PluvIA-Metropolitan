@@ -1,11 +1,12 @@
 /**
- * Login local com e-mail/senha (banco Better Auth deste app — não o broker).
+ * Local email/password sign-in (this app's Better Auth DB — not the broker).
  *
- * Desligado por padrão. Para ativar: defina `emailAndPasswordEnabled` como
- * `true` abaixo e então monte os formulários de cadastro / login com
- * `authClient.signUp.email` / `authClient.signIn.email` de `@/lib/auth/client`
- * (veja a skill de auth).
+ * Off by default. To enable: set `emailAndPasswordEnabled` to `true` below,
+ * then build sign-up / sign-in forms with `authClient.signUp.email` /
+ * `authClient.signIn.email` from `@/lib/auth/client` (see the auth skill).
  *
- * NÃO edite `server.ts` para isso — esse arquivo é configuração pré-ligada e congelada.
+ * Do NOT edit `server.ts` for this — that file is frozen pre-wired config.
  */
-export const emailAndPasswordEnabled = false;
+// Ligado para a interface rodar fora da plataforma Grok (VS Code local e Oracle Cloud), onde o intermediário de
+// login com Google não aceita o endereço de retorno. O formulário fica em components/entry-screen.tsx.
+export const emailAndPasswordEnabled = true;

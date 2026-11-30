@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Brain,
   Check,
@@ -12,18 +12,18 @@ import {
   ShieldCheck,
   Zap,
 } from "lucide-react";
-import { authEnabled, signIn, signOut } from "@/lib/auth/client";
+import { authClient, authEnabled, googleDiretoHabilitado, signIn, signInGoogleDireto, signOut } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { CURRENT, type ConsentPreview } from "@/lib/domain";
+import { type ConsentPreview } from "@/lib/domain";
 import { acceptConsent, resolveEntry } from "@/lib/profile-api";
-import { Avatar, CloudMark, GoogleIcon, RoleBadge, Wordmark } from "@/components/brand";
+import { Avatar, GoogleIcon, RoleBadge, Wordmark } from "@/components/brand";
 import { SignOutCorner } from "@/components/sign-out-corner";
 
 const FEATURES = [
-  { icon: Satellite, title: "Dados de Satélite", detail: "GPM/NASA + NOAA" },
-  { icon: Brain, title: "Inteligência Artificial", detail: "LLM / Transformers / VQGAN / CNN" },
-  { icon: Database, title: "Banco Geoespacial", detail: "PostgreSQL + PostGIS" },
-  { icon: Monitor, title: "Aplicativo Web", detail: "Monitoramento e alertas em tempo real" },
+  { icon: Satellite, title: "Dados de Satélite", detail: "NASA/JAXA GPM IMERG v7" },
+  { icon: Brain, title: "Inteligência Artificial", detail: "GPTCast-8x8: VQGAN + Transformer (F-PluvIA-G e F-PluvIA-VQ)" },
+  { icon: Database, title: "Banco de Dados", detail: "PostgreSQL, contornos em GeoJSON" },
+  { icon: Monitor, title: "Aplicativo Web", detail: "Alertas por município, em modo reprodução do teste cego de 2026" },
 ] as const;
 
 export function EntryScreen() {
@@ -87,17 +87,26 @@ function LoginScreen({
   const [pending, setPending] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
+  // Na plataforma Grok, o Google passa pelo intermediário do Grok. Fora dela (VS Code, Oracle Cloud), passa pelo
+  // cliente OAuth do próprio projeto quando VITE_GOOGLE_LOGIN=true; e-mail e senha funcionam nos dois casos.
+  const [naGrok, setNaGrok] = useState(false);
+  useEffect(() => {
+    setNaGrok(/(^|\.)(grok-sandbox\.com|grok\.me|grok\.com)$/.test(window.location.hostname));
+  }, []);
+
   async function onGoogle() {
     setLocalError(null);
     setPending(true);
     try {
-      await signIn("grok-google", { callbackURL: "/" });
+      if (naGrok) await signIn("grok-google", { callbackURL: "/" });
+      else await signInGoogleDireto("/");
     } catch (cause) {
       setLocalError(cause instanceof Error ? cause.message : "Não foi possível entrar com o Google.");
       setPending(false);
     }
   }
 
+  const mostrarGoogle = naGrok || googleDiretoHabilitado;
   const message = localError ?? error;
 
   return (
@@ -147,9 +156,14 @@ function LoginScreen({
 
           <section className="rise order-1 w-full max-w-md justify-self-center rounded-shell border border-line bg-navy-900/90 p-6 shadow-panel backdrop-blur-sm lg:order-2 lg:justify-self-end">
             <div className="flex items-center gap-3">
-              <span className="grid size-12 place-items-center rounded-control bg-brand/15 text-brand">
-                <CloudMark className="size-8" />
-              </span>
+              <img
+                src="/media/logo/logomarca-96.webp"
+                srcSet="/media/logo/logomarca-96.webp 1x, /media/logo/logomarca-192.webp 2x"
+                alt=""
+                width={48}
+                height={48}
+                className="size-12 shrink-0 rounded-full"
+              />
               <span>
                 <span className="block font-display text-lg font-semibold text-ink">
                   F-Pluv<span className="text-brand">IA</span>
@@ -159,14 +173,16 @@ function LoginScreen({
             </div>
             <h1 className="mt-6 text-center font-display text-2xl font-semibold">Bem-vindo(a)!</h1>
             <p className="mx-auto mt-2 max-w-xs text-center text-sm text-muted">
-              Faça login com sua conta Google para acessar o sistema de monitoramento e alertas.
+              Entre com seu e-mail e senha{mostrarGoogle ? " ou com sua conta Google" : ""} para acessar o sistema de
+              monitoramento e alertas.
             </p>
             <div className="relative mt-4">
               <div className="pointer-events-none absolute -inset-x-4 -top-10 bottom-0 overflow-hidden" aria-hidden="true">
                 <RainField variant="button" />
               </div>
               <div className="relative z-10 pt-8">
-                {showButton && authEnabled ? (
+                {showButton && authEnabled ? <FormularioEmail /> : null}
+                {showButton && authEnabled && mostrarGoogle ? (
                   <button
                     type="button"
                     onClick={() => void onGoogle()}
@@ -176,7 +192,7 @@ function LoginScreen({
                     <GoogleIcon />
                     {pending ? "Abrindo o Google…" : "Entrar com Google"}
                   </button>
-                ) : (
+                ) : showButton && authEnabled ? null : (
                   <div className="grid h-12 place-items-center rounded-control bg-paper/80 text-sm font-medium text-navy-800">
                     {busy ? "Preparando seu acesso…" : "Verificando sessão…"}
                   </div>
@@ -197,7 +213,7 @@ function LoginScreen({
               <span className="h-px flex-1 bg-line" />
             </div>
             <ul className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <Trust icon={ShieldCheck} title="Acesso seguro" detail="via Google" />
+              <Trust icon={ShieldCheck} title="Acesso seguro" detail="senha com hash" />
               <Trust icon={Zap} title="Rápido e prático" detail="em segundos" />
               <Trust icon={Lock} title="Seus dados" detail="protegidos" />
             </ul>
@@ -208,13 +224,21 @@ function LoginScreen({
                 Projeto Acadêmico
               </span>
             </p>
+            <p className="mt-3 flex justify-center gap-4 text-xs">
+              <Link to="/privacidade" className="text-muted underline hover:text-brand">
+                Política de Privacidade
+              </Link>
+              <Link to="/termos" className="text-muted underline hover:text-brand">
+                Termos de Serviço
+              </Link>
+            </p>
           </section>
         </div>
         <p className="flex items-center justify-end gap-2 text-xs text-muted">
           <Cloud className="size-4 text-brand" />
           <span>
-            {CURRENT.place} · <span className="tabular-nums">{CURRENT.temp}</span>
-            <span className="block text-right">Condições atualizadas em tempo real</span>
+            Região Metropolitana de Fortaleza · 19 municípios
+            <span className="block text-right">Previsões de +30 a +120 min</span>
           </span>
         </p>
       </div>
@@ -411,5 +435,99 @@ function BlockedScreen() {
       </section>
       <SignOutCorner />
     </main>
+  );
+}
+
+/**
+ * Cadastro e login por e-mail e senha (Better Auth, tabelas user e account; a senha é guardada só como hash).
+ * Depois do login, o fluxo é o mesmo do Google: resolveEntry decide o papel pelo e-mail e o termo de consentimento
+ * cria o perfil.
+ */
+function FormularioEmail() {
+  const [modo, setModo] = useState<"entrar" | "cadastrar">("entrar");
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    if (senha.length < 8) return setErro("A senha precisa ter pelo menos 8 caracteres.");
+    if (modo === "cadastrar" && nome.trim().length < 2) return setErro("Informe seu nome.");
+    setEnviando(true);
+    const r =
+      modo === "entrar"
+        ? await authClient.signIn.email({ email: email.trim(), password: senha })
+        : await authClient.signUp.email({ email: email.trim(), password: senha, name: nome.trim() });
+    setEnviando(false);
+    if (r.error) {
+      const codigo = r.error.code ?? "";
+      setErro(
+        codigo === "INVALID_EMAIL_OR_PASSWORD"
+          ? "E-mail ou senha incorretos."
+          : codigo === "USER_ALREADY_EXISTS" || codigo === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
+            ? "Já existe uma conta com este e-mail. Use Entrar."
+            : (r.error.message ?? "Não foi possível concluir."),
+      );
+    }
+    // Com sucesso, o Better Auth grava o cookie de sessão e a tela segue sozinha para o consentimento ou o Início.
+  }
+
+  const campo = "mt-1 h-11 w-full rounded-control border border-line bg-navy-950 px-3 text-sm text-ink";
+  return (
+    <form onSubmit={(e) => void enviar(e)} className="space-y-3 rounded-control bg-navy-950/60 p-4">
+      <div role="group" aria-label="Entrar ou criar conta" className="grid grid-cols-2 gap-1 rounded-control bg-navy-900 p-1 text-sm">
+        {(["entrar", "cadastrar"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={modo === m}
+            onClick={() => {
+              setModo(m);
+              setErro(null);
+            }}
+            className={modo === m ? "rounded-control bg-brand px-3 py-1.5 font-semibold text-navy-950" : "px-3 py-1.5 text-muted hover:text-ink"}
+          >
+            {m === "entrar" ? "Entrar" : "Criar conta"}
+          </button>
+        ))}
+      </div>
+      {modo === "cadastrar" ? (
+        <label className="block text-xs text-muted">
+          Nome
+          <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" className={campo} required />
+        </label>
+      ) : null}
+      <label className="block text-xs text-muted">
+        E-mail
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className={campo} required />
+      </label>
+      <label className="block text-xs text-muted">
+        Senha
+        <input
+          type="password"
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+          autoComplete={modo === "entrar" ? "current-password" : "new-password"}
+          minLength={8}
+          className={campo}
+          required
+        />
+      </label>
+      {erro ? (
+        <p className="text-sm text-danger" role="alert">
+          {erro}
+        </p>
+      ) : null}
+      <button
+        type="submit"
+        disabled={enviando}
+        className="flex h-11 w-full items-center justify-center rounded-control bg-brand text-sm font-semibold text-navy-950 disabled:opacity-70"
+      >
+        {enviando ? "Aguarde…" : modo === "entrar" ? "Entrar" : "Criar conta e entrar"}
+      </button>
+    </form>
   );
 }

@@ -111,7 +111,8 @@ function main(argv) {
     process.exit(2);
   }
   const env = mergeAppEnv(readAppEnv(projectRoot()), process.env);
-  const child = spawn(command, args, { stdio: "inherit", env });
+  // No Windows o executável do Vite é vite.cmd, que o spawn só encontra passando pelo shell.
+  const child = spawn(command, args, { stdio: "inherit", env, shell: process.platform === "win32" });
   // O servidor de desenvolvimento é de longa duração e é parado sinalizando este invólucro.
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     process.on(signal, () => child.kill(signal));

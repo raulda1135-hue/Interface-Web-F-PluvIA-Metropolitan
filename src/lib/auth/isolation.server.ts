@@ -1,28 +1,26 @@
 import { getRequest } from "@tanstack/react-start/server";
 
 /**
- * Isolamento de irmãos via Fetch-Metadata — **somente servidor** (sufixo `.server.ts`).
+ * Fetch-Metadata sibling isolation — **server-only** (`.server.ts` suffix).
  *
- * PRECISA manter o sufixo `.server`: este arquivo importa
- * `@tanstack/react-start/server` (`getRequest` → `AsyncLocalStorage` do Node).
- * Se for importado de um módulo dual cliente/servidor com um nome que não seja
- * `.server`, o Vite manda ele para o navegador e o app morre com:
- * `AsyncLocalStorage is not a constructor`.
+ * MUST keep the `.server` suffix: this file imports `@tanstack/react-start/server`
+ * (`getRequest` → Node `AsyncLocalStorage`). If it is imported from a dual
+ * client/server module under a non-`.server` name, Vite ships it to the browser
+ * and the app dies with: `AsyncLocalStorage is not a constructor`.
  *
- * Apps publicados em `*.grok.me` são "same-site" entre si, mas MUTUAMENTE NÃO
- * CONFIÁVEIS, e um cookie de sessão `SameSite=Lax` É enviado em subrequisições
- * same-site — então, sem isto, um irmão malicioso poderia fazer uma requisição
- * COM SCRIPT (fetch/XHR/form-POST) às server functions deste app e usar o cookie
- * de sessão deste app.
+ * Apps deployed on `*.grok.me` are "same-site" to each other but MUTUALLY
+ * UNTRUSTED, and a `SameSite=Lax` session cookie IS sent on same-site
+ * subrequests — so without this, a malicious sibling could make a SCRIPTED
+ * (fetch/XHR/form-POST) request to this app's server functions and ride this
+ * app's session cookie.
  *
- * Só permitimos: requisições same-origin (o próprio cliente deste app),
- * requisições que não vêm de navegador (SSR / servidor para servidor, que não
- * enviam `Sec-Fetch-Site`) e navegações GET de nível superior (como chegam o
- * callback OAuth e os carregamentos normais de página). Toda requisição
- * cross-site / same-site *com script* é rejeitada. Junto com cookies `__Host-`
- * e `trustedOrigins` do Better Auth, isto fecha a superfície de ataque entre
- * tenants irmãos. Aplicado no ponto de estrangulamento `authMiddleware`
- * (veja `middleware.ts`).
+ * We allow only: same-origin requests (this app's own client), non-browser
+ * requests (SSR / server-to-server, which send no `Sec-Fetch-Site`), and
+ * top-level GET navigations (how the OAuth callback and normal page loads
+ * arrive). Every cross-site / same-site *scripted* request is rejected.
+ * Together with `__Host-` cookies and Better Auth's `trustedOrigins`, this
+ * closes the sibling-tenant attack surface. Enforced at the `authMiddleware`
+ * chokepoint (see `middleware.ts`).
  */
 export class CrossSiteRequestError extends Error {
   readonly status = 403;
@@ -32,18 +30,17 @@ export class CrossSiteRequestError extends Error {
   }
 }
 
-/** Lança `CrossSiteRequestError` para uma requisição cross-site/irmã com script. */
+/** Throw `CrossSiteRequestError` for a scripted cross-site/sibling request. */
 export function assertSameSiteRequest(): void {
   const request = getRequest();
-  if (!request) return; // sem contexto de requisição (ex.: build) — nada a proteger
+  if (!request) return; // no request context (e.g. build) — nothing to guard
   const h = request.headers;
   const site = h.get("sec-fetch-site");
-  // Cliente que não é navegador (sem header), a própria origem do app, ou um
-  // carregamento direto (barra de endereço/favorito) estão todos ok.
+  // Non-browser client (no header), the app's own origin, or a direct
+  // (address-bar/bookmark) load are all fine.
   if (!site || site === "same-origin" || site === "none") return;
-  // Uma navegação GET de nível superior (ex.: o redirect de callback OAuth do
-  // broker) está ok mesmo sendo cross-site; requisições com script nunca definem
-  // o modo navigate.
+  // A top-level GET navigation (e.g. the broker's OAuth callback redirect) is
+  // fine even when it's cross-site; scripted requests never set navigate mode.
   const dest = h.get("sec-fetch-dest");
   const isTopLevelGet =
     h.get("sec-fetch-mode") === "navigate" &&

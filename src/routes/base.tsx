@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell, RequireProfile } from "@/components/shell";
-import { DatabaseView } from "@/components/modules";
+import { BaseView } from "@/components/base-view";
 
 export const Route = createFileRoute("/base")({
   component: Page,
@@ -10,7 +10,7 @@ function Page() {
   return (
     <RequireProfile>
       <AppShell>
-        <DatabaseView />
+        <BaseView />
       </AppShell>
     </RequireProfile>
   );

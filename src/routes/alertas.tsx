@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell, RequireProfile } from "@/components/shell";
-import { AlertsView } from "@/components/modules";
+import { AlertasView } from "@/components/alertas-view";
 
 export const Route = createFileRoute("/alertas")({
   component: Page,
@@ -10,7 +10,7 @@ function Page() {
   return (
     <RequireProfile>
       <AppShell>
-        <AlertsView />
+        <AlertasView />
       </AppShell>
     </RequireProfile>
   );

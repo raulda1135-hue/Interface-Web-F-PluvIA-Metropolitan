@@ -1,20 +1,22 @@
 /**
- * Salas WebRTC em malha completa: uma RTCPeerConnection por peer remoto, sinalizada
- * por /api/rtc (veja signaling.server.ts), com os dados do jogo fluindo direto
- * de navegador para navegador depois. Autoritativa no cliente por construção — veja
- * a skill multiplayer-p2p para quando NÃO usar isto.
+ * Full-mesh WebRTC rooms: one RTCPeerConnection per remote peer, signaled
+ * through /api/rtc (routes/api/rtc.ts), data flowing directly
+ * browser-to-browser afterwards. Client-authoritative by construction: use it
+ * only for ephemeral, collaborative data (in this app, the operation room of
+ * the Mapa de Alertas — see lib/multiplayer/use-sala-operacao.ts); alerts,
+ * profiles and forecasts stay on the server.
  *
- * A negociação segue o padrão "perfect negotiation": num glare (os dois
- * lados ofertando ao mesmo tempo) o peer educado — o id lexicograficamente menor —
- * faz rollback e aceita, então os pares convergem sem travar.
+ * Negotiation follows the "perfect negotiation" pattern: on a glare (both
+ * sides offering at once) the polite peer — the lexicographically smaller id —
+ * rolls back and accepts, so pairs converge without wedging.
  */
 
 export type SignalKind = "offer" | "answer" | "ice";
 
 /**
- * Contrato de fio entre este cliente e o relay de sinalização que o app oferece
- * em /api/rtc (veja a skill multiplayer-p2p para uma implementação de referência).
- * O cliente só precisa destas formas — o armazenamento do relay é escolha do app.
+ * Wire contract between this client and the signaling relay the app provides
+ * at /api/rtc (routes/api/rtc.ts). The client only needs these shapes — the
+ * relay's storage is the app's choice.
  */
 export interface PeerRow {
   id: string;
@@ -35,9 +37,9 @@ export interface PeerInfo {
   id: string;
   name: string;
   connectionState: RTCPeerConnectionState;
-  /** Tipo do candidato ICE local selecionado: host | srflx | prflx | relay. */
+  /** Selected local ICE candidate type: host | srflx | prflx | relay. */
   candidateType: string | null;
-  /** RTT (ms) do ping no canal de dados, medido a cada 2s depois de conectado. */
+  /** Data-channel ping RTT (ms), measured every 2s once connected. */
   rttMs: number | null;
 }
 
@@ -45,13 +47,19 @@ export interface P2PRoomOptions {
   room: string;
   selfId: string;
   name?: string;
-  /** Padrão: VITE_STUN_URLS (separadas por vírgula) ou o STUN público do Google. */
+  /** Defaults to VITE_STUN_URLS (comma-separated) or Google public STUN. */
   iceServers?: RTCIceServer[];
   onPeersChanged?: (peers: PeerInfo[]) => void;
-  /** Dispara nos canais não confiável "state" e confiável "reliable". */
+  /** Fires for both the unreliable "state" and reliable "reliable" channels. */
   onMessage?: (from: string, data: unknown, channel: "state" | "reliable") => void;
-  /** Dispara uma vez, no primeiro poll de sinalização bem-sucedido (registro). */
+  /** Fires once, on the first successful signaling poll (registration). */
   onConnected?: () => void;
+  /**
+   * Extra headers for every /api/rtc request. In the live preview the session
+   * rides a bearer token (partitioned cookies), so pass it here; deployed, the
+   * same-origin cookie is enough and this can be omitted.
+   */
+  authHeaders?: () => Record<string, string>;
 }
 
 interface PeerSlot {
@@ -60,15 +68,15 @@ interface PeerSlot {
   reliable?: RTCDataChannel;
   makingOffer: boolean;
   ignoreOffer: boolean;
-  /** Candidatos ICE que chegaram antes da descrição remota (em buffer). */
+  /** ICE candidates that arrived before the remote description (buffered). */
   pendingCandidates: RTCIceCandidateInit[];
-  /** Última vez que este par fez progresso observável rumo a conectado. */
+  /** Last time this pair made observable progress toward connected. */
   lastProgressAt: number;
-  /** Recriações do watchdog (quem disca) / janelas de stall (quem recebe) até agora. */
+  /** Watchdog recreations (dialer) / stall windows (receiver) so far. */
   recoveryAttempts: number;
-  /** Desistiu depois de MAX_RECOVERY_ATTEMPTS — fora da pressão do fast-poll. */
+  /** Gave up after MAX_RECOVERY_ATTEMPTS — excluded from fast-poll pressure. */
   terminal?: boolean;
-  /** Uma vez só: a pc já foi recriada para absorver uma oferta remota que falhava. */
+  /** One-shot: pc was already recreated to absorb a failing remote offer. */
   recreatedForOffer?: boolean;
   info: PeerInfo;
   pingSentAt?: number;
@@ -86,8 +94,8 @@ export function defaultIceServers(): RTCIceServer[] {
     ?.split(",")
     .map((u) => u.trim())
     .filter(Boolean);
-  // Dois provedores independentes: o ICE consulta todos em paralelo durante
-  // a coleta, então um deles inacessível não custa nada.
+  // Two independent providers: ICE queries all of them in parallel during
+  // gathering, so either one being unreachable costs nothing.
   return [
     {
       urls: urls?.length ? urls : ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"],
@@ -98,7 +106,7 @@ export function defaultIceServers(): RTCIceServer[] {
 export class P2PRoom {
   private readonly opts: P2PRoomOptions;
   private readonly peers = new Map<string, PeerSlot>();
-  /** Cadeias de entrega de sinal por peer remoto (preservam a ordem). */
+  /** Per-remote-peer signal delivery chains (order-preserving). */
   private readonly signalQueues = new Map<string, Promise<void>>();
   private cursor = 0;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
@@ -112,15 +120,15 @@ export class P2PRoom {
   }
 
   /**
-   * O primeiro poll É a entrada: registra este peer e devolve o
-   * lista. Um primeiro poll que falha (banco frio, aba offline) não pode deixar a
-   * sala presa: o loop e os timers começam mesmo assim e o próximo poll tenta de novo.
+   * The first poll IS the join: it registers this peer and returns the
+   * roster. A failed first poll (cold DB, offline tab) must not strand the
+   * room: the loop and timers start regardless and the next poll retries.
    */
   async join(): Promise<void> {
     try {
       await this.pollOnce();
     } catch {
-      // O primeiro poll pode falhar de forma transitória; o loop agendado abaixo tenta de novo.
+      // First poll can fail transiently; the scheduled loop below retries.
     }
     if (this.closed) return;
     this.schedulePoll(this.anyPairConnecting() ? FAST_POLL_MS : IDLE_POLL_MS);
@@ -136,17 +144,17 @@ export class P2PRoom {
     if (this.pingTimer) clearInterval(this.pingTimer);
     for (const slot of this.peers.values()) slot.pc.close();
     this.peers.clear();
-    // Sair da lista é a transmissão de encerramento: o próximo poll de todo mundo
-    // derruba este peer e fecha o lado dele do par.
+    // Leaving the roster is the teardown broadcast: everyone's next poll
+    // drops this peer and closes their side of the pair.
     void fetch("/api/rtc", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...this.opts.authHeaders?.() },
       body: JSON.stringify({ op: "leave", room: this.opts.room, peer: this.opts.selfId }),
       keepalive: true,
     }).catch(() => {});
   }
 
-  /** Envia no canal não confiável de estado do jogo (descarta pacotes velhos). */
+  /** Send on the unreliable game-state channel (drops stale packets). */
   broadcast(data: unknown): void {
     const wire = JSON.stringify({ t: "d", d: data });
     for (const slot of this.peers.values()) {
@@ -154,7 +162,7 @@ export class P2PRoom {
     }
   }
 
-  /** Envia de forma confiável (ordenado) para um peer, ou para todos quando peerId é omitido. */
+  /** Send reliably (ordered) to one peer, or to all when peerId is omitted. */
   send(data: unknown, peerId?: string): void {
     const wire = JSON.stringify({ t: "d", d: data });
     const targets = peerId ? [this.peers.get(peerId)] : [...this.peers.values()];
@@ -167,7 +175,7 @@ export class P2PRoom {
     return [...this.peers.values()].map((s) => ({ ...s.info }));
   }
 
-  // ── loop de sinalização ────────────────────────────────────────────────────
+  // ── signaling loop ─────────────────────────────────────────────────────────
 
   private schedulePoll(delay: number): void {
     if (this.closed) return;
@@ -177,8 +185,8 @@ export class P2PRoom {
 
   private anyPairConnecting(): boolean {
     for (const s of this.peers.values()) {
-      // Pares terminais (bloqueados por NAT depois de todas as tentativas de recuperação) não podem
-      // prender a sessão na taxa de fast-poll de 400ms.
+      // Terminal pairs (NAT-blocked after all recovery attempts) must not pin
+      // the session at the 400ms fast-poll rate.
       if (s.terminal) continue;
       if (s.info.connectionState !== "connected") return true;
     }
@@ -192,7 +200,7 @@ export class P2PRoom {
       name: this.opts.name ?? "",
       since: String(this.cursor),
     });
-    const res = await fetch(`/api/rtc?${params}`);
+    const res = await fetch(`/api/rtc?${params}`, { headers: this.opts.authHeaders?.() });
     if (this.closed) return;
     if (!res.ok) throw new Error(`signaling poll failed: ${res.status}`);
     const body = (await res.json()) as RtcPollResponse;
@@ -215,7 +223,7 @@ export class P2PRoom {
     try {
       await this.pollOnce();
     } catch {
-      // Falhas transitórias de poll são esperadas (aba dormindo, roll de deploy); tenta de novo.
+      // Transient poll failures are expected (tab sleep, deploy roll); retry.
     }
     this.schedulePoll(this.anyPairConnecting() ? FAST_POLL_MS : IDLE_POLL_MS);
   }
@@ -228,7 +236,7 @@ export class P2PRoom {
       if (existing) {
         existing.info.name = p.name;
       } else {
-        // Exatamente um lado disca cada par; o outro espera a oferta.
+        // Exactly one side dials each pair; the other waits for the offer.
         this.connectTo(p.id, p.name, this.opts.selfId > p.id);
       }
     }
@@ -241,7 +249,7 @@ export class P2PRoom {
     this.emitPeers();
   }
 
-  // ── conexão por par ────────────────────────────────────────────────────────
+  // ── per-pair connection ────────────────────────────────────────────────────
 
   private connectTo(peerId: string, name: string, initiator: boolean): PeerSlot | null {
     if (this.closed) return null;
@@ -280,8 +288,8 @@ export class P2PRoom {
       }
       this.emitPeers();
       if (pc.connectionState === "failed") {
-        // Redispara negotiationneeded → uma oferta nova pela sinalização, então uma
-        // oferta perdida ou um caminho morto não pode travar o par (seguro contra glare).
+        // Refires negotiationneeded → a fresh offer through signaling, so a
+        // lost offer or dead path cannot wedge the pair (glare-safe).
         pc.restartIce();
       }
       if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
@@ -294,7 +302,7 @@ export class P2PRoom {
         await pc.setLocalDescription();
         await this.sendSignal(peerId, "offer", pc.localDescription!.toJSON());
       } catch {
-        // Uma oferta que falha é tentada de novo no próximo negotiationneeded.
+        // A failed offer is retried on the next negotiationneeded.
       } finally {
         slot.makingOffer = false;
       }
@@ -302,7 +310,7 @@ export class P2PRoom {
     pc.ondatachannel = (e) => this.attachChannel(slot, e.channel);
 
     if (initiator) {
-      // Criar os canais dispara negotiationneeded → a oferta.
+      // Creating the channels triggers negotiationneeded → the offer.
       this.attachChannel(
         slot,
         pc.createDataChannel("state", { ordered: false, maxRetransmits: 0 }),
@@ -345,7 +353,7 @@ export class P2PRoom {
     };
   }
 
-  /** Aplica candidatos ICE em buffer quando já há uma descrição remota. */
+  /** Apply buffered ICE candidates once a remote description is in place. */
   private async flushPendingCandidates(slot: PeerSlot): Promise<void> {
     while (slot.pendingCandidates.length > 0) {
       const candidate = slot.pendingCandidates.shift()!;
@@ -367,8 +375,8 @@ export class P2PRoom {
     if (this.closed) return;
     let slot = this.peers.get(from);
     if (!slot) {
-      // Peers novos discam para a gente no mesmo poll que os adiciona à lista.
-      // Os sinais duram mais que a participação, então descarte remetentes que a lista não reconhece.
+      // New peers dial us in the same poll that adds them to the roster.
+      // Signals outlive membership, so drop senders the roster doesn't vouch for.
       if (!roster.has(from)) return;
       const created = this.connectTo(from, "", false);
       if (!created) return;
@@ -384,11 +392,11 @@ export class P2PRoom {
         slot.ignoreOffer = !polite && collision;
         if (slot.ignoreOffer) return;
         try {
-          await slot.pc.setRemoteDescription(description); // rollback implícito quando educado
+          await slot.pc.setRemoteDescription(description); // implicit rollback when polite
         } catch (err) {
-          // Uma pc retomada da suspensão pode não conseguir aceitar nenhuma oferta
-          // remota nova (fingerprint DTLS velho). Reconstrói o par uma vez e aplica
-          // a mesma oferta na pc nova antes de desistir.
+          // A pc resumed from suspend can be unable to take any new remote
+          // offer (stale DTLS fingerprint). Rebuild the pair once and apply
+          // the same offer to the fresh pc before giving up.
           if (kind !== "offer" || slot.recreatedForOffer) throw err;
           const attempts = slot.recoveryAttempts;
           const name = slot.info.name;
@@ -412,27 +420,27 @@ export class P2PRoom {
       } else if (kind === "ice") {
         const candidate = payload as RTCIceCandidateInit;
         if (!slot.pc.remoteDescription) {
-          // O candidato chegou na frente do SDP — segura até a descrição
-          // chegar (esvaziado depois de cada setRemoteDescription bem-sucedido).
+          // Candidate raced ahead of its SDP — hold it until the description
+          // lands (flushed after every successful setRemoteDescription).
           slot.pendingCandidates.push(candidate);
           return;
         }
         try {
           await slot.pc.addIceCandidate(candidate);
         } catch (err) {
-          // O catch de fora engoliria um rethrow; registra o sinal de verdade.
+          // The enclosing catch would swallow a rethrow; log the real signal.
           if (!slot.ignoreOffer) console.warn("[p2p] addIceCandidate failed:", err);
         }
       }
     } catch {
-      // Erros de negociação se resolvem no próximo ciclo de oferta; o estado fica visível
-      // para o app via connectionState.
+      // Negotiation errors resolve on the next offer cycle; state is visible
+      // to the app via connectionState.
     }
   }
 
   /**
-   * Os sinais são serializados por peer remoto (um candidato nunca pode ultrapassar
-   * o próprio SDP até o banco) e tentados de novo em falha, com backoff curto.
+   * Signals are serialized per remote peer (a candidate must never overtake
+   * its SDP into the DB) and retried on failure with short backoff.
    */
   private sendSignal(to: string, kind: SignalKind, payload: unknown): Promise<void> {
     const prev = this.signalQueues.get(to) ?? Promise.resolve();
@@ -450,7 +458,7 @@ export class P2PRoom {
       try {
         const res = await fetch("/api/rtc", {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...this.opts.authHeaders?.() },
           body: JSON.stringify({
             op: "signal",
             room: this.opts.room,
@@ -464,8 +472,8 @@ export class P2PRoom {
         throw new Error(`signal POST failed: ${res.status}`);
       } catch (err) {
         if (attempt >= SIGNAL_RETRY_DELAYS_MS.length) {
-          // A entrega desistiu; o par converge no próximo ciclo de oferta (ou
-          // o watchdog reconstrói). Registrado uma vez para as falhas ficarem visíveis.
+          // Delivery gave up; the pair converges on the next offer cycle (or
+          // the watchdog rebuilds it). Logged once so failures are visible.
           console.warn(`[p2p] signal ${kind} to ${to} failed after retries`, err);
           return;
         }
@@ -474,7 +482,7 @@ export class P2PRoom {
     }
   }
 
-  // ── diagnóstico + recuperação ──────────────────────────────────────────────
+  // ── diagnostics + recovery ─────────────────────────────────────────────────
 
   private pingAll(): void {
     const wire = JSON.stringify({ t: "ping" });
@@ -483,7 +491,7 @@ export class P2PRoom {
       const stale =
         slot.pingSentAt !== undefined && performance.now() - slot.pingSentAt > 2 * PING_INTERVAL_MS;
       if (slot.pingSentAt === undefined || stale) {
-        // Um pong perdido não pode congelar rttMs para sempre: expira e faz ping de novo.
+        // A lost pong must not freeze rttMs forever: expire and re-ping.
         slot.pingSentAt = performance.now();
         slot.state.send(wire);
       }
@@ -491,20 +499,20 @@ export class P2PRoom {
   }
 
   /**
-   * Recuperação de par travado, de carona no intervalo de ping. Um par que não
-   * fez progresso por STALL_MS é reconstruído por quem disca com uma RTCPeerConnection
-   * NOVA (identidade DTLS nova — corrige o travamento de fingerprint em suspender/retomar).
-   * Depois de MAX_RECOVERY_ATTEMPTS o par é terminal:
-   * visível para o app como o último connectionState, ignorado pelo fast-poll.
+   * Stuck-pair recovery, piggybacked on the ping interval. A pair that has
+   * made no progress for STALL_MS gets rebuilt by the dialer with a FRESH
+   * RTCPeerConnection (new DTLS identity — fixes the suspend/resume
+   * fingerprint wedge). After MAX_RECOVERY_ATTEMPTS the pair is terminal:
+   * visible to the app as its last connectionState, ignored by fast-poll.
    */
   private watchdog(): void {
     if (this.closed) return;
     const now = Date.now();
     for (const [peerId, slot] of this.peers) {
-      // pc.close() e alguns travamentos de suspender/retomar nunca disparam
-      // connectionstatechange — leia o estado AO VIVO para uma pc morta em silêncio
-      // ainda disparar o timer de stall em vez de se esconder atrás de um
-      // "connected" em cache. Só estados de progresso ao vivo atualizam o relógio de stall.
+      // pc.close() and some suspend/resume wedges never fire
+      // connectionstatechange — read the LIVE state so a silently-dead pc
+      // still trips the stall timer instead of hiding behind a cached
+      // "connected". Only live progress states refresh the stall clock.
       const live = slot.pc.connectionState;
       if (live !== slot.info.connectionState) {
         slot.info.connectionState = live;
@@ -519,9 +527,9 @@ export class P2PRoom {
         continue;
       }
       slot.recoveryAttempts += 1;
-      slot.lastProgressAt = now; // rearma a janela de stall
+      slot.lastProgressAt = now; // re-arm the stall window
       if (this.opts.selfId > peerId) {
-        // Nós discamos: reconstrói o par do zero.
+        // We are the dialer: rebuild the pair from scratch.
         const { name } = slot.info;
         const attempts = slot.recoveryAttempts;
         slot.pc.close();
@@ -530,13 +538,13 @@ export class P2PRoom {
         if (fresh) fresh.recoveryAttempts = attempts;
         this.schedulePoll(FAST_POLL_MS);
       }
-      // Lado de quem recebe: conta a janela de stall e espera a oferta nova
-      // de quem disca (onSignal absorve, recriando a nossa pc se precisar).
+      // Receiver side: count the stall window and wait for the dialer's
+      // fresh offer (onSignal absorbs it, recreating our pc if needed).
     }
   }
 
   private async readCandidateType(slot: PeerSlot): Promise<void> {
-    // relay = TURN (nenhum configurado por padrão); srflx/host = caminho direto.
+    // relay = TURN (none configured by default); srflx/host = direct path.
     try {
       const stats = await slot.pc.getStats();
       let selected: RTCIceCandidatePairStats | undefined;
@@ -552,13 +560,13 @@ export class P2PRoom {
         this.emitPeers();
       }
     } catch {
-      // getStats é diagnóstico de melhor esforço, só isso.
+      // getStats is best-effort diagnostics only.
     }
   }
 
   private emitPeers(): void {
-    // Só notifica quando algo observável de fato mudou — os setters de estado do React
-    // senão re-renderizam quem consome a cada poll/ping.
+    // Only notify when something observable actually changed — React state
+    // setters otherwise re-render consumers on every poll/ping.
     const list = this.peerList();
     const fingerprint = JSON.stringify(
       list.map((p) => [p.id, p.name, p.connectionState, p.candidateType, p.rttMs]),

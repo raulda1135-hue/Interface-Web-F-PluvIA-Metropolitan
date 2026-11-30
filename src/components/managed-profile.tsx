@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Camera, UserRound } from "lucide-react";
-import { LANGUAGE_OPTIONS, REGION_OPTIONS, ROLE_LABEL } from "@/lib/domain";
+import { LANGUAGE_OPTIONS, REGION_OPTIONS, ROLE_LABEL, type Role } from "@/lib/domain";
 import { PHOTO_HINT, readProfilePhoto } from "@/lib/profile-photo";
 import { getManagedUser, updateUser } from "@/lib/profile-api";
 import { Avatar, RoleBadge } from "@/components/brand";
@@ -123,7 +123,7 @@ export function ManagedProfile({ userId }: { userId: string }) {
           <div className="flex flex-wrap items-center gap-4">
             <Avatar name={name || "Usuário"} imageUrl={imageUrl} className="size-20 text-lg" />
             <div>
-              {role ? <RoleBadge role={role === "pesquisador" || role === "administrador" ? role : "comum"} /> : null}
+              {role ? <RoleBadge role={role in ROLE_LABEL ? (role as Role) : "comum"} /> : null}
               <label className="mt-3 flex h-11 cursor-pointer items-center gap-2 rounded-control border border-line px-3 text-sm font-semibold">
                 <Camera className="size-4 text-brand" />
                 Trocar foto
@@ -168,7 +168,7 @@ export function ManagedProfile({ userId }: { userId: string }) {
               ))}
             </select>
           </label>
-          <p className="text-xs text-faint">Tipo atual: {role ? ROLE_LABEL[role === "pesquisador" || role === "administrador" ? role : "comum"] : "—"}. O tipo muda em Gerenciar Usuários.</p>
+          <p className="text-xs text-faint">Tipo atual: {role ? ROLE_LABEL[role in ROLE_LABEL ? (role as Role) : "comum"] : "—"}. O tipo muda em Gerenciar Usuários.</p>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={pending} className="h-11 rounded-control bg-brand px-4 text-sm font-semibold text-navy-950 disabled:opacity-70">
               {pending ? "Salvando…" : "Salvar alterações"}

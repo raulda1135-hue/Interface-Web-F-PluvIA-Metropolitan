@@ -49,7 +49,7 @@ export function resolveParentEmbedderOrigin(
         return url.origin;
       }
     } catch {
-      // tenta o próximo candidato
+      // try next candidate
     }
   }
   return null;

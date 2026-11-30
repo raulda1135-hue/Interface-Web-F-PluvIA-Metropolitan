@@ -9,7 +9,8 @@ const APP_NAME = "F-PluvIA Metropolitan";
 function SessionGate() {
   const { user, isPending } = useCurrentUserState();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const isPublic = pathname === "/login" || pathname.startsWith("/api/");
+  // Páginas públicas: login, Política de Privacidade e Termos (o Google exige que abram sem login).
+  const isPublic = ["/login", "/privacidade", "/termos"].includes(pathname) || pathname.startsWith("/api/");
 
   if (!isPublic && !isPending && !user) {
     return <Navigate to="/login" replace />;
@@ -31,7 +32,7 @@ export const Route = createRootRoute({
       { name: "theme-color", content: "#06182c" },
     ],
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/__grok/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },

@@ -1,12 +1,13 @@
 export const ADMIN_EMAIL = "raul.santiago.pinheiro00@aluno.ifce.edu.br";
 
-export type Role = "comum" | "pesquisador" | "administrador";
+export type Role = "comum" | "pesquisador" | "operador" | "administrador";
 export type AccountStatus = "ativo" | "inativo";
 export type ActivityStatus = "super_ativo" | "ativo" | "dormente" | "inativo";
 
 export const ROLE_LABEL: Record<Role, string> = {
   comum: "Comum",
   pesquisador: "Pesquisador",
+  operador: "Operador - Defesa Civil",
   administrador: "Administrador",
 };
 
@@ -26,15 +27,26 @@ export const ACTIVITY_HINT: Record<ActivityStatus, string> = {
 
 export const REGION_OPTIONS = [
   "Região Metropolitana de Fortaleza (RMF)",
-  "Fortaleza",
-  "Maracanaú",
-  "Caucaia",
-  "Eusébio",
-  "Pacatuba",
+  // Os 19 municípios da RMF, iguais aos nomes da tabela municipio (o perfil se liga por nome).
   "Aquiraz",
-  "Maranguape",
+  "Cascavel",
+  "Caucaia",
+  "Chorozinho",
+  "Eusébio",
+  "Fortaleza",
+  "Guaiúba",
   "Horizonte",
+  "Itaitinga",
+  "Maracanaú",
+  "Maranguape",
+  "Pacajus",
+  "Pacatuba",
+  "Paracuru",
+  "Paraipaba",
+  "Pindoretama",
   "São Gonçalo do Amarante",
+  "São Luís do Curu",
+  "Trairi",
 ] as const;
 
 export const LANGUAGE_OPTIONS = ["Português (Brasil)", "English"] as const;
@@ -55,6 +67,8 @@ export type Profile = {
   notifyEmail: boolean;
   notifyPush: boolean;
   alertFrequency: string;
+  /** Município da RMF ligado ao perfil (null = toda a RMF). Derivado da região escolhida. */
+  municipioId: number | null;
   status: AccountStatus;
   linked: boolean;
   memberSince: string;
@@ -183,8 +197,9 @@ export function activityOf(input: { linked: boolean; lastAccess: string }, now =
   return "inativo";
 }
 
-export function destinationFor(role: Role): "/usuarios" | "/mapa" {
-  return role === "administrador" ? "/usuarios" : "/mapa";
+/** Tela inicial depois do login: todos os papéis começam pelo painel /inicio (fluxo de telas v5). */
+export function destinationFor(_role: Role): "/inicio" {
+  return "/inicio";
 }
 
 export function safeImage(url: string | null | undefined): string | null {

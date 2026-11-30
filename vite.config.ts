@@ -8,8 +8,6 @@ import tailwindcss from "@tailwindcss/vite";
 import { nitro } from "nitro/vite";
 // @ts-expect-error JS plugin alongside the TS vite config
 import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
-// @ts-expect-error JS plugin alongside the TS vite config
-import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
 import { isMigrationFile } from "./scripts/migration-plan.mjs";
 
 /** Os arquivos que `src/lib/db.ts` inclui no glob — mesmo diretório, sem recursão. */
@@ -161,8 +159,6 @@ export default defineConfig(({ command, isPreview }) => ({
     pgliteBootstrapPlugin(),
     // Antes do tanstackStart, para /auth/popup nunca cair na SPA.
     authPopupPlugin(),
-    // Só em dev: /__app-env, lido por scripts/check-auth-invariant.mjs.
-    appEnvPlugin(),
     // Cabeçalho PWA + página de tutorial ?install=1; roda antes do Start/Nitro.
     grokPwaPlugin(),
     tailwindcss(),
@@ -170,7 +166,7 @@ export default defineConfig(({ command, isPreview }) => ({
     ...(command === "build" || isPreview
       ? [
           nitro({
-            preset: "vercel",
+            preset: process.env.NITRO_PRESET ?? "vercel",
             // Registra sozinho server/middleware/* (a página de instalação do PWA +
             // o manifesto + o middleware das tags do head). O Nitro v3 deixa serverDir
             // como false por padrão; tirar isto desliga /?install=1 nos deploys sem aviso.

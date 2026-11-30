@@ -13,10 +13,15 @@ import {
   UserRound,
   Users,
   X,
+  BrainCircuit,
+  ScrollText,
+  Layers,
+  Trophy,
 } from "lucide-react";
 import { RedirectToSignIn } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { ALERTS, CURRENT, ROLE_LABEL, type Profile } from "@/lib/domain";
+import { ROLE_LABEL, type Profile } from "@/lib/domain";
+import { Sino, usePainel } from "@/components/sino";
 import { getMyProfile } from "@/lib/profile-api";
 import { cn } from "@/lib/cn";
 import { Avatar, Wordmark } from "@/components/brand";
@@ -95,7 +100,7 @@ export function RequireProfile({
       </main>
     );
   }
-  if (admin && profile.role !== "administrador") return <Navigate to="/mapa" />;
+  if (admin && profile.role !== "administrador") return <Navigate to="/inicio" />;
   return (
     <ProfileContext.Provider value={{ profile, setProfile }}>
       {children}
@@ -108,8 +113,11 @@ const LINKS = [
   { to: "/inicio", label: "Início", icon: House },
   { to: "/mapa", label: "Mapa de Alertas", icon: Map },
   { to: "/previsoes", label: "Previsões", icon: Cloud },
-  { to: "/alertas", label: "Alertas", icon: Bell, badge: ALERTS.length },
+  { to: "/alertas", label: "Alertas", icon: Bell },
   { to: "/dados", label: "Dados e Gráficos", icon: ChartColumn },
+  { to: "/modelo", label: "Modelo de IA", icon: BrainCircuit },
+  { to: "/f-pluvia-vq", label: "F-PluvIA-VQ, outros Modelos e (F1 Score) RMF", icon: Trophy },
+  { to: "/vistas-explodidas", label: "Vistas Explodidas", icon: Layers },
   { to: "/base", label: "Base de Dados - Esquema & Informações", icon: Database },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
@@ -118,13 +126,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { profile } = useProfile();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [open, setOpen] = useState(false);
+  const { painel } = usePainel(pathname);
 
   const items = [
-    ...LINKS,
+    ...LINKS.map((l) => ({ ...l, badge: l.to === "/alertas" ? painel?.abertos || undefined : undefined })),
     ...(profile.role === "administrador"
       ? [
           { to: "/usuarios" as const, label: "Gerenciar Usuários", icon: Users, badge: undefined },
           { to: "/admin/db" as const, label: "Banco de Dados", icon: Table2, badge: undefined },
+          { to: "/admin/logs" as const, label: "Logs de Alertas Emitidos", icon: ScrollText, badge: undefined },
         ]
       : []),
     { to: "/perfil" as const, label: "Meu Perfil", icon: UserRound, badge: undefined },
@@ -150,20 +160,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <p className="hidden text-right text-xs text-muted sm:block">
             <span className="flex items-center justify-end gap-1 text-ink">
               <Cloud className="size-4 text-brand" />
-              {CURRENT.place}
+              Modo reprodução
             </span>
-            <span className="tabular-nums">{CURRENT.temp}</span>
+            <span>teste cego 2026 · IMERG Late Run</span>
           </p>
-          <Link
-            to="/alertas"
-            className="relative grid size-11 place-items-center rounded-control border border-line"
-            aria-label="Alertas"
-          >
-            <Bell className="size-5 text-brand" />
-            <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-danger text-xs font-semibold text-paper">
-              {ALERTS.length}
-            </span>
-          </Link>
+          <Sino naoLidas={painel?.naoLidas ?? 0} />
           <Link to="/perfil" className="flex items-center gap-2 rounded-control py-1 pl-1 pr-2">
             <Avatar name={profile.name} imageUrl={profile.imageUrl} className="size-9 text-xs" />
             <span className="hidden text-left text-sm leading-tight sm:block">

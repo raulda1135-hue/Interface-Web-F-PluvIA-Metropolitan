@@ -1,22 +1,22 @@
 import { useMemo } from "react";
 import { authClient, authEnabled } from "./client";
 
-/** Formato de usuário normalizado usado no app, com auth ligada ou desligada. */
+/** Normalized user shape used across the app, auth on or off. */
 export type AppUser = {
   id: string;
   displayName: string | null;
   primaryEmail: string | null;
   profileImageUrl: string | null;
-  /** Verdadeiro quando este é o fallback de sandbox/dev (auth não configurada). */
+  /** True when this is the sandbox/dev fallback (auth not configured). */
   isDevFallback: boolean;
 };
 
 /**
- * Usuário de fallback estável, usado SÓ quando a auth está desligada
- * (`VITE_AUTH_ENABLED=false`, o padrão enviado). Com auth ligada, o preview ao
- * vivo do sandbox faz login de verdade pelo cliente de preview embutido. O id é
- * `"dev-user"` — o MESMO id que `verify.server.ts` devolve no servidor — então
- * linhas por usuário escritas nesse modo pertencem a um único dono consistente.
+ * Stable fallback user, used ONLY when auth is disabled
+ * (`VITE_AUTH_ENABLED=false`, the shipped default). With auth on, the sandbox
+ * live preview does real sign-in via the baked preview client. Its id is
+ * `"dev-user"` — the SAME id `verify.server.ts` returns server-side — so per-user
+ * rows written in that mode belong to one consistent owner.
  */
 export const DEV_USER: AppUser = {
   id: "dev-user",
@@ -26,42 +26,40 @@ export const DEV_USER: AppUser = {
   isDevFallback: true,
 };
 
-/** Resultado de `useCurrentUserState()`: o usuário mais a flag de carregamento da sessão. */
+/** `useCurrentUserState()` result: the user plus the session-loading flag. */
 export type CurrentUserState = {
-  /** O usuário — `null` TANTO enquanto a sessão carrega QUANTO quando deslogado. */
+  /** The user — `null` BOTH while the session loads and when signed out. */
   user: AppUser | null;
-  /** Verdadeiro enquanto a sessão ainda está resolvendo — não trate `user: null` como deslogado ainda. */
+  /** True while the session is still resolving — don't treat `user: null` as signed out yet. */
   isPending: boolean;
 };
 
 const DEV_STATE: CurrentUserState = { user: DEV_USER, isPending: false };
 
 /**
- * Usuário atual + estado de carregamento. O mesmo comportamento no preview ao
- * vivo e quando publicado:
- *   - Auth ligada -> o usuário autenticado de verdade; `user` é `null` enquanto
- *                            a sessão resolve (`isPending: true`) e quando
- *                            deslogado (`isPending: false`). A sessão vem do
- *                            `useSession()` do Better Auth → `/api/auth/get-session`
- *                            (cookie quando publicado; bearer no preview ao vivo).
- *   - Auth desligada (`VITE_AUTH_ENABLED=false`) -> `DEV_USER`, nunca pendente.
+ * Current user + loading state. Same behavior in live preview and when deployed:
+ *   - Auth enabled -> the real signed-in user; `user` is `null` while
+ *                            the session resolves (`isPending: true`) and when
+ *                            signed out (`isPending: false`). Session comes from
+ *                            Better Auth `useSession()` → `/api/auth/get-session`
+ *                            (cookie when deployed; bearer in live preview).
+ *   - Auth disabled (`VITE_AUTH_ENABLED=false`) -> `DEV_USER`, never pending.
  *
- * Proteja uma rota esperando `isPending` acabar antes de agir sobre `user` —
- * redirecionar só com `user: null` manda visitantes autenticados para o login
- * em todo reload forçado:
+ * Protect a route by waiting out `isPending` before acting on `user` —
+ * redirecting on `user: null` alone bounces signed-in visitors to sign-in on
+ * every hard reload:
  *
  *   import { RedirectToSignIn } from "@/lib/auth/gates";
  *   const { user, isPending } = useCurrentUserState();
- *   if (isPending) return null;              // ainda resolvendo — não redirecione ainda
- *   if (!user) return <RedirectToSignIn />;  // com certeza deslogado
+ *   if (isPending) return null;              // still resolving — don't redirect yet
+ *   if (!user) return <RedirectToSignIn />;  // definitely signed out
  *
- * `authEnabled` é uma constante de módulo fixa no carregamento, então a chamada
- * de hook protegida mantém uma ordem de hooks estável em todo render de um
- * componente.
+ * `authEnabled` is a module-level constant fixed at load, so the guarded hook
+ * call keeps a stable hook order across every render of a given component.
  */
 export function useCurrentUserState(): CurrentUserState {
   if (!authEnabled) return DEV_STATE;
-  // eslint-disable-next-line react-hooks/rules-of-hooks -- authEnabled é constante durante a vida do app
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- authEnabled is constant for the app's lifetime
   return useSessionUserState();
 }
 
@@ -79,10 +77,9 @@ function useSessionUserState(): CurrentUserState {
 }
 
 /**
- * Visão de conveniência de `useCurrentUserState().user` para exibição (ex.:
- * `user?.displayName ?? "Guest"`). NOTA: `null` significa *carregando OU
- * deslogado* — para redirecionamentos e proteções de rota use `useCurrentUserState()` e
- * confira `isPending`.
+ * Convenience view of `useCurrentUserState().user` for display (e.g.
+ * `user?.displayName ?? "Guest"`). NOTE: `null` means *loading OR signed out* —
+ * for redirects/guards use `useCurrentUserState()` and check `isPending`.
  */
 export function useCurrentUser(): AppUser | null {
   return useCurrentUserState().user;

@@ -44,7 +44,7 @@ export function DbView() {
       </header>
       <div className="space-y-4">
         {tables.map((table) => (
-          <section key={table.name} className="overflow-hidden rounded-panel border border-line bg-navy-900">
+          <section key={table.name} className="overflow-hidden rounded-panel border border-line cartao">
             <header className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
               <h2 className="font-display text-base font-semibold">{table.name}</h2>
               <p className="text-xs text-muted">

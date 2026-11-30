@@ -14,13 +14,20 @@ import { Route as AlertasRouteImport } from './routes/alertas'
 import { Route as BaseRouteImport } from './routes/base'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as DadosRouteImport } from './routes/dados'
+import { Route as FPluviaVqRouteImport } from './routes/f-pluvia-vq'
 import { Route as InicioRouteImport } from './routes/inicio'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MapaRouteImport } from './routes/mapa'
+import { Route as ModeloRouteImport } from './routes/modelo'
 import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as PrevisoesRouteImport } from './routes/previsoes'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as TermosRouteImport } from './routes/termos'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
+import { Route as VistasExplodidasRouteImport } from './routes/vistas-explodidas'
 import { Route as AdminDbRouteImport } from './routes/admin.db'
+import { Route as AdminLogsRouteImport } from './routes/admin.logs'
+import { Route as ApiRtcRouteImport } from './routes/api/rtc'
 import { Route as PerfilUsuarioUserIdRouteImport } from './routes/perfil-usuario.$userId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -49,6 +56,11 @@ const DadosRoute = DadosRouteImport.update({
   path: '/dados',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FPluviaVqRoute = FPluviaVqRouteImport.update({
+  id: '/f-pluvia-vq',
+  path: '/f-pluvia-vq',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InicioRoute = InicioRouteImport.update({
   id: '/inicio',
   path: '/inicio',
@@ -64,6 +76,11 @@ const MapaRoute = MapaRouteImport.update({
   path: '/mapa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModeloRoute = ModeloRouteImport.update({
+  id: '/modelo',
+  path: '/modelo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PerfilRoute = PerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
@@ -74,14 +91,39 @@ const PrevisoesRoute = PrevisoesRouteImport.update({
   path: '/previsoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UsuariosRoute = UsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VistasExplodidasRoute = VistasExplodidasRouteImport.update({
+  id: '/vistas-explodidas',
+  path: '/vistas-explodidas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminDbRoute = AdminDbRouteImport.update({
   id: '/admin/db',
   path: '/admin/db',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLogsRoute = AdminLogsRouteImport.update({
+  id: '/admin/logs',
+  path: '/admin/logs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRtcRoute = ApiRtcRouteImport.update({
+  id: '/api/rtc',
+  path: '/api/rtc',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PerfilUsuarioUserIdRoute = PerfilUsuarioUserIdRouteImport.update({
@@ -101,13 +143,20 @@ export interface FileRoutesByFullPath {
   '/base': typeof BaseRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/dados': typeof DadosRoute
+  '/f-pluvia-vq': typeof FPluviaVqRoute
   '/inicio': typeof InicioRoute
   '/login': typeof LoginRoute
   '/mapa': typeof MapaRoute
+  '/modelo': typeof ModeloRoute
   '/perfil': typeof PerfilRoute
   '/previsoes': typeof PrevisoesRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
   '/usuarios': typeof UsuariosRoute
+  '/vistas-explodidas': typeof VistasExplodidasRoute
   '/admin/db': typeof AdminDbRoute
+  '/admin/logs': typeof AdminLogsRoute
+  '/api/rtc': typeof ApiRtcRoute
   '/perfil-usuario/$userId': typeof PerfilUsuarioUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -117,13 +166,20 @@ export interface FileRoutesByTo {
   '/base': typeof BaseRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/dados': typeof DadosRoute
+  '/f-pluvia-vq': typeof FPluviaVqRoute
   '/inicio': typeof InicioRoute
   '/login': typeof LoginRoute
   '/mapa': typeof MapaRoute
+  '/modelo': typeof ModeloRoute
   '/perfil': typeof PerfilRoute
   '/previsoes': typeof PrevisoesRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
   '/usuarios': typeof UsuariosRoute
+  '/vistas-explodidas': typeof VistasExplodidasRoute
   '/admin/db': typeof AdminDbRoute
+  '/admin/logs': typeof AdminLogsRoute
+  '/api/rtc': typeof ApiRtcRoute
   '/perfil-usuario/$userId': typeof PerfilUsuarioUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -134,13 +190,20 @@ export interface FileRoutesById {
   '/base': typeof BaseRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/dados': typeof DadosRoute
+  '/f-pluvia-vq': typeof FPluviaVqRoute
   '/inicio': typeof InicioRoute
   '/login': typeof LoginRoute
   '/mapa': typeof MapaRoute
+  '/modelo': typeof ModeloRoute
   '/perfil': typeof PerfilRoute
   '/previsoes': typeof PrevisoesRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
   '/usuarios': typeof UsuariosRoute
+  '/vistas-explodidas': typeof VistasExplodidasRoute
   '/admin/db': typeof AdminDbRoute
+  '/admin/logs': typeof AdminLogsRoute
+  '/api/rtc': typeof ApiRtcRoute
   '/perfil-usuario/$userId': typeof PerfilUsuarioUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -152,13 +215,20 @@ export interface FileRouteTypes {
     | '/base'
     | '/configuracoes'
     | '/dados'
+    | '/f-pluvia-vq'
     | '/inicio'
     | '/login'
     | '/mapa'
+    | '/modelo'
     | '/perfil'
     | '/previsoes'
+    | '/privacidade'
+    | '/termos'
     | '/usuarios'
+    | '/vistas-explodidas'
     | '/admin/db'
+    | '/admin/logs'
+    | '/api/rtc'
     | '/perfil-usuario/$userId'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
@@ -168,13 +238,20 @@ export interface FileRouteTypes {
     | '/base'
     | '/configuracoes'
     | '/dados'
+    | '/f-pluvia-vq'
     | '/inicio'
     | '/login'
     | '/mapa'
+    | '/modelo'
     | '/perfil'
     | '/previsoes'
+    | '/privacidade'
+    | '/termos'
     | '/usuarios'
+    | '/vistas-explodidas'
     | '/admin/db'
+    | '/admin/logs'
+    | '/api/rtc'
     | '/perfil-usuario/$userId'
     | '/api/auth/$'
   id:
@@ -184,13 +261,20 @@ export interface FileRouteTypes {
     | '/base'
     | '/configuracoes'
     | '/dados'
+    | '/f-pluvia-vq'
     | '/inicio'
     | '/login'
     | '/mapa'
+    | '/modelo'
     | '/perfil'
     | '/previsoes'
+    | '/privacidade'
+    | '/termos'
     | '/usuarios'
+    | '/vistas-explodidas'
     | '/admin/db'
+    | '/admin/logs'
+    | '/api/rtc'
     | '/perfil-usuario/$userId'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -201,13 +285,20 @@ export interface RootRouteChildren {
   BaseRoute: typeof BaseRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   DadosRoute: typeof DadosRoute
+  FPluviaVqRoute: typeof FPluviaVqRoute
   InicioRoute: typeof InicioRoute
   LoginRoute: typeof LoginRoute
   MapaRoute: typeof MapaRoute
+  ModeloRoute: typeof ModeloRoute
   PerfilRoute: typeof PerfilRoute
   PrevisoesRoute: typeof PrevisoesRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
+  TermosRoute: typeof TermosRoute
   UsuariosRoute: typeof UsuariosRoute
+  VistasExplodidasRoute: typeof VistasExplodidasRoute
   AdminDbRoute: typeof AdminDbRoute
+  AdminLogsRoute: typeof AdminLogsRoute
+  ApiRtcRoute: typeof ApiRtcRoute
   PerfilUsuarioUserIdRoute: typeof PerfilUsuarioUserIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -249,6 +340,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DadosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/f-pluvia-vq': {
+      id: '/f-pluvia-vq'
+      path: '/f-pluvia-vq'
+      fullPath: '/f-pluvia-vq'
+      preLoaderRoute: typeof FPluviaVqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/inicio': {
       id: '/inicio'
       path: '/inicio'
@@ -270,6 +368,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MapaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/modelo': {
+      id: '/modelo'
+      path: '/modelo'
+      fullPath: '/modelo'
+      preLoaderRoute: typeof ModeloRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/perfil': {
       id: '/perfil'
       path: '/perfil'
@@ -284,6 +389,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrevisoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/usuarios': {
       id: '/usuarios'
       path: '/usuarios'
@@ -291,11 +410,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsuariosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/vistas-explodidas': {
+      id: '/vistas-explodidas'
+      path: '/vistas-explodidas'
+      fullPath: '/vistas-explodidas'
+      preLoaderRoute: typeof VistasExplodidasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/db': {
       id: '/admin/db'
       path: '/admin/db'
       fullPath: '/admin/db'
       preLoaderRoute: typeof AdminDbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/logs': {
+      id: '/admin/logs'
+      path: '/admin/logs'
+      fullPath: '/admin/logs'
+      preLoaderRoute: typeof AdminLogsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/rtc': {
+      id: '/api/rtc'
+      path: '/api/rtc'
+      fullPath: '/api/rtc'
+      preLoaderRoute: typeof ApiRtcRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/perfil-usuario/$userId': {
@@ -321,13 +461,20 @@ const rootRouteChildren: RootRouteChildren = {
   BaseRoute: BaseRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   DadosRoute: DadosRoute,
+  FPluviaVqRoute: FPluviaVqRoute,
   InicioRoute: InicioRoute,
   LoginRoute: LoginRoute,
   MapaRoute: MapaRoute,
+  ModeloRoute: ModeloRoute,
   PerfilRoute: PerfilRoute,
   PrevisoesRoute: PrevisoesRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
+  TermosRoute: TermosRoute,
   UsuariosRoute: UsuariosRoute,
+  VistasExplodidasRoute: VistasExplodidasRoute,
   AdminDbRoute: AdminDbRoute,
+  AdminLogsRoute: AdminLogsRoute,
+  ApiRtcRoute: ApiRtcRoute,
   PerfilUsuarioUserIdRoute: PerfilUsuarioUserIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
