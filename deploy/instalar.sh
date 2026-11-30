@@ -48,6 +48,8 @@ DATABASE_URL=postgresql://fpluvia:$SENHA_BANCO@127.0.0.1:5432/fpluvia
 BETTER_AUTH_URL=https://$DOMINIO
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 VITE_AUTH_ENABLED=true
+# E-mail do administrador (entra pelo Google com ele)
+ADMIN_EMAIL=
 NITRO_PRESET=node-server
 PORT=3000
 HOST=127.0.0.1

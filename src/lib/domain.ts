@@ -1,4 +1,13 @@
-export const ADMIN_EMAIL = "raul.santiago.pinheiro00@aluno.ifce.edu.br";
+/**
+ * E-mail do administrador, lido de ADMIN_EMAIL no .env do servidor (fica fora do repositório público).
+ * No navegador vale "", porque a classificação dos papéis só acontece no servidor (profile-api.ts).
+ */
+export const ADMIN_EMAIL = (
+  (typeof process !== "undefined" && process.env?.ADMIN_EMAIL) ||
+  ""
+)
+  .trim()
+  .toLowerCase();
 
 export type Role = "comum" | "pesquisador" | "operador" | "administrador";
 export type AccountStatus = "ativo" | "inativo";
@@ -171,7 +180,7 @@ function fallbackInstitution(domain: string): string {
 
 export function classifyEmail(email: string): { role: Role; institution: string } {
   const normalized = email.trim().toLowerCase();
-  if (normalized === ADMIN_EMAIL) {
+  if (ADMIN_EMAIL && normalized === ADMIN_EMAIL) {
     return { role: "administrador", institution: "IFCE - Campus Maracanaú" };
   }
   const domain = normalized.split("@")[1] ?? "";

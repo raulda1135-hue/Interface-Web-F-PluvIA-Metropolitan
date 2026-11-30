@@ -1,5 +1,10 @@
 node_modules/
+.output/
+.tanstack/
+.vercel/
 .project_id
 .github_repo
 .env
 .env.*
+!.env.example
+*.key
