@@ -104,5 +104,4 @@ Detalhes de cada versão em `ALTERACOES_v5.md` e `ALTERACOES_v4.md`.
 
 - Sala P2P sem servidor TURN: em redes muito restritivas a conexão direta pode falhar.
 - A sinalização da sala guarda os pares em memória, o que serve para um servidor só.
-- O código do intermediário de login do Grok, do "portão" dos apps publicados, da ponte da prévia e da página PWA continua no projeto, parado.
-- Verificação de marca do Google: domínio já verificado, reenvio pendente na Central de verificação.
+- Verificação de logomarca do Google: domínio já verificado, reenvio pendente na Central de verificação.
